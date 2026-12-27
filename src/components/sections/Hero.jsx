@@ -1,320 +1,275 @@
-import { useEffect, useRef, useState } from "react";
-import { Download, Phone, Mail } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
-import gsap from "gsap";
-import { OrbitalRing } from "../OrbitalRing";
+import { useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
+import { Download, Mail, Phone, ArrowRight, Compass, Layers3, ScanLine, Check } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
+import { TalosOrbitalCanvas } from '../three/TalosOrbitalCanvas';
 
-function ChamferedBtn({ as: Tag = "a", borderColor = "var(--color-ink-secondary)", hoverBorderColor = "var(--color-ink)", textClass = "text-(--color-ink)", hoverText = "hover:text-(--color-ink)", className = "", children, ...props }) {
-  const btnRef = useRef(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
+const CAMERA_MODES = [
+  { id: 'orbital', label: 'ORBITAL', icon: Compass },
+  { id: 'topo', label: 'TOPO-SCAN', icon: ScanLine },
+  { id: 'iso', label: 'ISOMETRIC', icon: Layers3 },
+];
 
-  useEffect(() => {
-    if (!btnRef.current) return;
-    const obs = new ResizeObserver(([entry]) => {
-      setSize({ w: entry.target.offsetWidth, h: entry.target.offsetHeight });
-    });
-    obs.observe(btnRef.current);
-    return () => obs.disconnect();
+export function Hero({ theme, liteMode }) {
+  const [camPreset, setCamPreset] = useState('orbital');
+  const [copiedKey, setCopiedKey] = useState(null);
+  const [telemetry, setTelemetry] = useState({
+    azimuth: '024.0',
+    elevation: '21.5',
+    gridX: '2.40',
+    gridZ: '-0.80',
+    fps: 60,
+  });
+
+  const handleTelemetry = useCallback((next) => {
+    setTelemetry(next);
   }, []);
 
-  return (
-    <Tag
-      ref={btnRef}
-      className={`btn-chamfer inline-flex items-center gap-3 px-6 py-2 relative
-                  font-mono text-[11px] tracking-[0.15em] uppercase outline-none
-                  ${textClass} ${hoverText}
-                  transition-colors duration-200 ${className}`}
-      style={{ '--btn-stroke': borderColor, '--btn-stroke-hover': hoverBorderColor }}
-      {...props}
-    >
-      {children}
-      {size.w > 0 && (
-        <svg
-          className="absolute inset-0 pointer-events-none"
-          viewBox={`0 0 ${size.w} ${size.h}`}
-          aria-hidden="true"
-        >
-          <polygon
-            points={`0,0 ${size.w - 10},0 ${size.w},10 ${size.w},${size.h} 10,${size.h} 0,${size.h - 10}`}
-            fill="none"
-            stroke="var(--btn-stroke)"
-            strokeWidth="1"
-          />
-        </svg>
-      )}
-    </Tag>
-  );
-}
-
-export function Hero() {
-  const ref = useRef(null);
-  const [copiedEmail, setCopiedEmail] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
-
-  const copyToClipboard = (text, setCopied) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  const copyContact = (key, value) => {
+    navigator.clipboard?.writeText(value).then(() => {
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1800);
     });
   };
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-
-      // White scan wipe — not dark, matches light theme
-      tl.fromTo(
-        ".boot-wipe",
-        {
-          scaleY: 0,
-          transformOrigin: "top center",
-          backgroundColor: "#FFFFFF",
-        },
-        { scaleY: 1, duration: 0.4, ease: "none" },
-      )
-        .to(".boot-wipe", { opacity: 0, duration: 0.35, delay: 0.08 })
-
-        // Sidebar slides in
-        .fromTo(
-          ".side-nav-inner",
-          { x: -56, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.4 },
-          "-=0.2",
-        )
-
-        // Grid pattern background fades in
-        .fromTo(
-          ".hero-grid",
-          { opacity: 0 },
-          { opacity: 1, duration: 0.6 },
-          "-=0.3",
-        )
-
-        // Ghost text
-        .fromTo(
-          ".hero-ghost",
-          { opacity: 0 },
-          { opacity: 1, duration: 0.5 },
-          "-=0.3",
-        )
-
-        // System init typewriter
-        .call(() =>
-          typewriter(".hero-init", "// PORTFOLIO LOADED — v1.0", 25),
-        )
-
-        // Name letter flicker
-        .call(() => letterFlicker(".hero-name"), [], "+=0.3")
-
-        // Yellow underline under name (draws in)
-        .fromTo(
-          ".hero-name-line",
-          { scaleX: 0, transformOrigin: "left" },
-          { scaleX: 1, duration: 0.5, ease: "power2.inOut" },
-          "-=0.2",
-        )
-
-        // Subtitle wipe
-        .fromTo(
-          ".hero-subtitle",
-          { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "power2.out" },
-          "-=0.4",
-        )
-
-        // Data row + CTAs fade up
-        .fromTo(
-          [".hero-data", ".hero-ctas"],
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.4, stagger: 0.1 },
-          "-=0.3",
-        );
-    }, ref);
-
-    return () => ctx.revert();
-  }, []);
 
   return (
     <section
       id="hero"
-      ref={ref}
-      className="relative min-h-[100dvh] bg-(--color-bg) grid-pattern flex items-center"
+      className="relative min-h-[100dvh] w-full overflow-hidden flex items-center pt-14 bg-(--color-bg)"
     >
-      {/* Boot wipe overlay */}
-      <div className="boot-wipe fixed inset-0 z-[100] pointer-events-none" />
+      {/* Interactive Full-Bleed Three.js Topographic & Orbital Scene */}
+      <TalosOrbitalCanvas
+        theme={theme}
+        preset={camPreset}
+        liteMode={liteMode}
+        onTelemetry={handleTelemetry}
+      />
 
-      {/* Ghost text */}
+      {/* Directional Readability Scrim (Left text zone stays crisp; Right 3D rig stays vivid) */}
       <div
-        className="hero-ghost absolute right-[10%] top-1/2 -translate-y-1/2
-                      overflow-hidden pointer-events-none select-none"
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            theme === 'dark'
+              ? 'linear-gradient(95deg, rgba(11,12,14,0.92) 0%, rgba(11,12,14,0.72) 44%, rgba(11,12,14,0.12) 78%, rgba(11,12,14,0.35) 100%)'
+              : 'linear-gradient(95deg, rgba(245,246,247,0.94) 0%, rgba(245,246,247,0.76) 44%, rgba(245,246,247,0.14) 78%, rgba(245,246,247,0.32) 100%)',
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Giant Architectural Ghost Index */}
+      <div
+        className="absolute right-8 top-20 pointer-events-none select-none hidden xl:block"
         aria-hidden="true"
       >
         <span
-          className="font-display font-bold text-[80px] md:text-[140px] leading-none
-                         tracking-[-0.04em] uppercase"
-          style={{ color: "rgba(49,55,57,0.05)" }}
+          className="font-display font-extrabold text-[150px] leading-none tracking-[-0.04em] uppercase"
+          style={{ color: 'var(--ghost-ink)' }}
         >
-          DEVELOPER
+          SYS·00
         </span>
       </div>
 
-      <div className="hero-grid absolute inset-0 dot-pattern pointer-events-none" />
+      {/* Main Content Grid (pointer-events-none on wrapper so canvas drag works in empty zones!) */}
+      <div className="relative z-10 max-w-screen-xl mx-auto px-6 md:px-12 py-16 w-full pointer-events-none">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          {/* Left Primary Identity HUD Zone */}
+          <div className="lg:col-span-7 pointer-events-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45 }}
+              className="inline-flex items-center gap-2.5 px-3 py-1 mb-6 border border-(--color-border) bg-(--color-surface-glass) backdrop-blur-sm"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-(--color-accent)" />
+              <span className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-secondary)">
+                // OPERATOR PROTOCOL · FULL-STACK &amp; AI SYSTEMS
+              </span>
+            </motion.div>
 
-      {/* Content */}
-      <div className="relative z-10 max-w-screen-xl mx-auto px-6 md:px-12 py-24 w-full">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          <div className="md:col-span-12 lg:col-span-7">
-            {/* Init text */}
-            <p
-              className="hero-init font-mono text-[11px] tracking-[0.1em]
-                          text-(--color-ink-muted) mb-6 blink h-5"
-            />
-
-            {/* Name */}
-            <h1
-              className="hero-name font-display font-bold text-5xl md:text-6xl lg:text-[80px]
-                           leading-none tracking-[-0.02em] uppercase text-(--color-ink) mb-0"
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="font-display font-extrabold text-[56px] sm:text-[72px] lg:text-[88px] leading-[0.9] tracking-[-0.01em] uppercase text-(--color-ink)"
             >
               MD SHAHRIAR
               <br />
-              HOSSAIN
-            </h1>
+              <span className="text-(--color-accent)">HOSSAIN</span>
+            </motion.h1>
 
-            {/* Yellow underline under name */}
-            <div className="hero-name-line h-[3px] bg-(--color-accent) w-full mb-4 mt-4" />
-
-            {/* Subtitle */}
-            <p
-              className="hero-subtitle font-display font-light text-[15px]
-                          text-(--color-ink-secondary) mb-2"
+            {/* Signal Rail */}
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.65, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="origin-left h-[3px] w-full max-w-lg bg-(--color-accent) my-5 relative"
             >
-              Software Engineer | Backend • Full-Stack • Database
-            </p>
+              <span className="absolute right-0 -top-1 w-2.5 h-2.5 bg-(--color-amber)" />
+            </motion.div>
 
-            {/* Coordinate */}
-            <p className="font-mono text-[11px] text-(--color-ink-muted) mb-8">
-              [ 23'48'25"N, 90°22'06"E — DHAKA, BD ]
-            </p>
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.24 }}
+              className="font-body text-[15px] sm:text-[16px] text-(--color-ink-secondary) max-w-xl leading-relaxed mb-6"
+            >
+              Software Engineer building <strong className="text-(--color-ink) font-medium">production backend architectures</strong>,{' '}
+              <strong className="text-(--color-ink) font-medium">guardrailed autonomous AI agents</strong>, and{' '}
+              <strong className="text-(--color-ink) font-medium">full-stack cloud platforms</strong>—from system specification and UI craft to deployment and self-healing operations.
+            </motion.p>
 
-            {/* Data row */}
-            <div
-              className="hero-data flex flex-wrap md:flex-nowrap items-center gap-0 mb-10 border border-(--color-border)
-                            w-fit divide-y md:divide-y-0 md:divide-x divide-(--color-border) bg-(--color-bg)"
+            {/* Structured Endfield Telemetry Strip */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="grid grid-cols-2 sm:grid-cols-4 border border-(--color-border) bg-(--color-surface-glass) backdrop-blur-sm max-w-xl mb-8 divide-y sm:divide-y-0 sm:divide-x divide-(--color-border)"
             >
               {[
-                ["GRAD (EXPECTED)", "JUN 2026"],
-                ["MAJOR", "C.S."],
-                ["LOCATION", "DHAKA"],
-              ].map(([k, v]) => (
-                <div key={k} className="px-6 py-2 w-full md:w-auto">
-                  <span
-                    className="font-mono text-[9px] tracking-[0.2em] text-(--color-ink-muted)
-                                   uppercase block"
-                  >
-                    {k}
+                { k: 'DISCIPLINE', v: 'BACKEND · AI · FS' },
+                { k: 'DEGREE', v: 'B.SC. CS (2026)' },
+                { k: 'DEPLOYED', v: '7 PROD · 6 R&D' },
+                { k: 'BASE', v: 'DHAKA, BD' },
+              ].map((cell) => (
+                <div key={cell.k} className="px-3.5 py-2.5">
+                  <span className="block font-mono text-[9px] tracking-[0.2em] text-(--color-ink-muted) uppercase">
+                    {cell.k}
                   </span>
-                  <span className="font-display font-medium text-[13px] text-(--color-ink)">
-                    {v}
+                  <span className="font-mono text-[11px] font-semibold text-(--color-ink) tabular-nums">
+                    {cell.v}
                   </span>
                 </div>
               ))}
-            </div>
+            </motion.div>
 
-            {/* CTAs */}
-            <div className="hero-ctas flex flex-wrap items-center gap-3 mt-2">
+            {/* Primary & Secondary Action Cluster */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.36 }}
+              className="flex flex-wrap items-center gap-3"
+            >
               <a
                 href="#projects"
-                className="clip-chamfer-tr-bl inline-flex items-center gap-3 px-6 py-3 relative
-                            font-mono text-[11px] tracking-[0.15em] uppercase outline-none
-                            bg-(--color-ink) text-(--color-accent)
-                            hover:bg-(--color-accent) hover:text-(--color-on-accent)
-                            transition-colors duration-200"
+                className="clip-chamfer-sm inline-flex items-center gap-2.5 px-6 py-3 bg-(--color-accent) text-(--color-on-accent) hover:bg-(--color-accent-hover) font-mono text-[11px] font-bold tracking-[0.16em] uppercase transition-colors"
               >
-                <span className="text-(--color-accent)">//</span> VIEW PROJECTS →
+                EXPLORE ARCHIVES
+                <ArrowRight size={14} strokeWidth={2.5} />
               </a>
 
-              <ChamferedBtn
-                as="a"
+              <a
+                href="#ai-lifecycle"
+                className="clip-chamfer-sm inline-flex items-center gap-2 px-5 py-3 border border-(--color-border-mid) bg-(--color-surface-glass) hover:border-(--color-accent) text-(--color-ink) font-mono text-[11px] font-semibold tracking-[0.15em] uppercase transition-colors backdrop-blur-sm"
+              >
+                AI ENGINEERING SDLC
+              </a>
+
+              <a
                 href="/MyPortfolio/MD_Shahriar_Hossain_cv.pdf"
                 download
-                className="gap-2 py-2"
+                className="inline-flex items-center gap-2 px-4 py-3 border border-(--color-border) bg-(--color-bg)/70 hover:border-(--color-ink) text-(--color-ink-secondary) hover:text-(--color-ink) font-mono text-[11px] tracking-[0.14em] uppercase transition-colors"
               >
-                <Download size={14} strokeWidth={1.5} /> DOWNLOAD CV
-              </ChamferedBtn>
+                <Download size={13} /> CV
+              </a>
 
-              <ChamferedBtn
-                as="button"
-                onClick={() => copyToClipboard('shafim1638@gmail.com', setCopiedEmail)}
-                className="cursor-pointer gap-2 py-2"
+              <button
+                type="button"
+                onClick={() => copyContact('email', 'shafim1638@gmail.com')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-3 border border-(--color-border) bg-(--color-bg)/70 hover:border-(--color-accent) text-(--color-ink-secondary) hover:text-(--color-ink) font-mono text-[11px] tracking-[0.12em] uppercase transition-colors cursor-pointer"
               >
-                <Mail size={14} strokeWidth={1.5} /> {copiedEmail ? '✓ COPIED' : 'EMAIL'}
-              </ChamferedBtn>
+                {copiedKey === 'email' ? <Check size={13} className="text-(--color-ok)" /> : <Mail size={13} />}
+                {copiedKey === 'email' ? 'COPIED' : 'EMAIL'}
+              </button>
 
-              <ChamferedBtn
-                as="button"
-                onClick={() => copyToClipboard('+8801906127394', setCopiedPhone)}
-                className="cursor-pointer gap-2 py-2"
+              <button
+                type="button"
+                onClick={() => copyContact('phone', '+8801906127394')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-3 border border-(--color-border) bg-(--color-bg)/70 hover:border-(--color-accent) text-(--color-ink-secondary) hover:text-(--color-ink) font-mono text-[11px] tracking-[0.12em] uppercase transition-colors cursor-pointer"
               >
-                <FaWhatsapp size={14} /> <Phone size={14} strokeWidth={1.5} /> {copiedPhone ? '✓ COPIED' : 'PHONE'}
-              </ChamferedBtn>
-            </div>
+                {copiedKey === 'phone' ? (
+                  <Check size={13} className="text-(--color-ok)" />
+                ) : (
+                  <>
+                    <FaWhatsapp size={13} />
+                    <Phone size={12} />
+                  </>
+                )}
+                {copiedKey === 'phone' ? 'COPIED' : 'PHONE'}
+              </button>
+            </motion.div>
           </div>
 
-          {/* Right decorative column */}
-          <div
-            className="lg:col-span-5 relative hidden lg:flex flex-col items-end
-                          justify-center gap-8"
-            aria-hidden="true"
-          >
-            <OrbitalRing size={240} color="#313739" opacity={0.12} />
-            <span
-              className="font-mono text-[10px] tracking-[0.2em] text-(--color-ink-muted) uppercase"
-              style={{
-                writingMode: "vertical-rl",
-                transform: "rotate(180deg)",
-              }}
-            >
-              PORTFOLIO_2025
-            </span>
+          {/* Right Bottom 3D Viewport Instrument Cluster */}
+          <div className="lg:col-span-5 flex flex-col items-start lg:items-end justify-end gap-3 pointer-events-auto">
+            {!liteMode && (
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.42 }}
+                className="tactical-frame border border-(--color-border) bg-(--color-surface-glass) backdrop-blur-md p-3.5 w-full sm:w-auto sm:min-w-[300px]"
+              >
+                <div className="flex items-center justify-between gap-4 pb-2.5 mb-2.5 border-b border-(--color-border)">
+                  <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-(--color-accent) font-semibold">
+                    // 3D SURVEY RIG
+                  </span>
+                  <span className="font-mono text-[10px] text-(--color-ink-muted) tabular-nums">
+                    DRAG TO ORBIT · {telemetry.fps} FPS
+                  </span>
+                </div>
+
+                {/* Camera Preset Switcher */}
+                <div className="grid grid-cols-3 gap-1.5 mb-3">
+                  {CAMERA_MODES.map(({ id, label, icon: Icon }) => {
+                    const active = camPreset === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setCamPreset(id)}
+                        className={`flex items-center justify-center gap-1.5 py-1.5 px-2 font-mono text-[10px] tracking-[0.12em] uppercase border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-(--color-accent) text-(--color-on-accent) border-(--color-accent) font-bold'
+                            : 'bg-(--color-bg)/70 text-(--color-ink-secondary) border-(--color-border) hover:border-(--color-ink-muted)'
+                        }`}
+                      >
+                        <Icon size={11} />
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Live Spatial Telemetry */}
+                <div className="grid grid-cols-3 gap-2 font-mono text-[10px] tabular-nums">
+                  <div className="bg-(--color-bg)/70 px-2 py-1 border border-(--color-border)/70">
+                    <span className="block text-[8px] text-(--color-ink-muted)">AZIMUTH</span>
+                    <span className="text-(--color-ink)">{telemetry.azimuth}°</span>
+                  </div>
+                  <div className="bg-(--color-bg)/70 px-2 py-1 border border-(--color-border)/70">
+                    <span className="block text-[8px] text-(--color-ink-muted)">ELEVATION</span>
+                    <span className="text-(--color-ink)">{telemetry.elevation}°</span>
+                  </div>
+                  <div className="bg-(--color-bg)/70 px-2 py-1 border border-(--color-border)/70">
+                    <span className="block text-[8px] text-(--color-ink-muted)">PING X/Z</span>
+                    <span className="text-(--color-data)">
+                      {telemetry.gridX},{telemetry.gridZ}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Bottom Scroll Hint */}
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 hidden sm:flex flex-col items-center gap-1.5 pointer-events-none">
+        <span className="font-mono text-[9px] tracking-[0.26em] text-(--color-ink-muted) uppercase">
+          SCROLL TO INSPECT
+        </span>
+        <div className="w-px h-6 bg-gradient-to-b from-(--color-accent) to-transparent" />
+      </div>
     </section>
   );
-}
-
-function typewriter(selector, text, speed = 25) {
-  const els = document.querySelectorAll(selector);
-  els.forEach((el) => {
-    el.textContent = "";
-    let i = 0;
-    const id = setInterval(() => {
-      el.textContent += text[i++];
-      if (i >= text.length) clearInterval(id);
-    }, speed);
-  });
-}
-
-function letterFlicker(selector) {
-  const els = document.querySelectorAll(selector);
-  els.forEach((el) => {
-    const lines = el.innerHTML.trim().split(/<br\s*\/?>/i);
-    el.innerHTML = lines
-      .map((line) => {
-        const chars = line.trim().split("");
-        return chars
-          .map(
-            (c) =>
-              `<span style="opacity:0;display:inline-block">${c === " " ? "&nbsp;" : c}</span>`,
-          )
-          .join("");
-      })
-      .join("<br>");
-    gsap.to(`${selector} span`, {
-      opacity: 1,
-      duration: 0.06,
-      stagger: { each: 0.045, ease: "none" },
-      ease: "steps(2)",
-    });
-  });
 }

@@ -1,332 +1,516 @@
-import { useState, useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { CornerBrackets } from '../ui/CornerBrackets';
-import { ScanDivider } from '../ui/ScanDivider';
-import { StageBadge } from '../ui/StageBadge';
+import { useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ExternalLink, Search, FileText, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { FaGithub } from 'react-icons/fa';
+import { SectionHeader } from '../ui/SectionHeader';
 import { StatusChip } from '../ui/StatusChip';
 import { SkillChip } from '../ui/SkillChip';
-import { projects } from '../../data/projects';
-import surveyhubImg from '../../assets/Surveyhub.png';
-import biznestImg from '../../assets/biznest.png';
-import groceryHubImg from '../../assets/Gorcery Hub.png';
-import eshopImg from '../../assets/Electronic eshop.png';
-import devJunctionImg from '../../assets/Dev junction.png';
-import medixImg from '../../assets/Medix.png';
-import ncollectionsImg from '../../assets/ncollections.png';
-import ecompilotImg from '../../assets/ecompilot.png';
-import llcImg from '../../assets/llc nyc .png';
+import { PROJECT_TABS, projects } from '../../data/projects';
 
-const projectImages = {
-  2: surveyhubImg,
-  3: biznestImg,
-  5: groceryHubImg,
-  7: eshopImg,
-  8: devJunctionImg,
-  9: medixImg,
-  10: ncollectionsImg,
-  12: ecompilotImg,
-  13: llcImg,
-};
-
-const categoryLabel = {
-  2: 'FULL STACK',
-  3: 'FULL STACK',
-  4: 'ML / UNSUPERVISED',
-  5: 'WEB · DATABASE',
-  6: 'GRAPHICS · GAME',
-  7: 'FULL STACK',
-  8: 'FULL STACK',
-  9: 'FULL STACK · POS',
-  10: 'FULL STACK · E-COMMERCE',
-  11: 'FRONTEND · HEALTHCARE',
-  12: 'FULL STACK · AI AGENTS',
-  13: 'FULL STACK · LEGALTECH',
-};
-
-function FeaturedCard({ project }) {
-  const [hovered, setHovered] = useState(false);
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.2 });
-
+function ProjectSchematic({ type, code }) {
   return (
-    <div ref={ref} className="clip-chamfer-md bg-(--color-border) p-px pl-0">
-      <motion.article
-        className="clip-chamfer-md relative bg-(--color-bg) overflow-hidden"
-        style={{ borderLeft: '4px solid var(--color-accent)' }}
-        initial={{ clipPath: 'inset(0 100% 0 0)' }}
-        animate={isInView ? { clipPath: 'inset(0 0% 0 0)' } : { clipPath: 'inset(0 100% 0 0)' }}
-        transition={{ duration: 0.7, ease: [0.77, 0, 0.175, 1] }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        whileHover={{ x: 4 }}
-      >
-        <div className="diagonal-stripe opacity-60" aria-hidden="true" />
-        <CornerBrackets isVisible={hovered} color="var(--color-ink)" />
-        <div className="absolute top-4 right-8 font-display font-bold text-[100px]
-                        leading-none select-none pointer-events-none z-0"
-             style={{ color: 'rgba(49,55,57,0.04)' }}
-             aria-hidden="true">
-          00
+    <div className="w-full h-full bg-(--color-bg) blueprint-grid relative flex items-center justify-center overflow-hidden p-6">
+      <div className="absolute top-3 left-3 font-mono text-[9px] tracking-[0.2em] uppercase text-(--color-ink-muted)">
+        CAD SCHEMATIC // {code}
+      </div>
+      <div className="absolute bottom-3 right-3 font-mono text-[9px] tracking-[0.18em] uppercase text-(--color-ink-muted)/70">
+        16:9 VIEWPORT
+      </div>
+
+      {type === 'neural' && (
+        <svg viewBox="0 0 320 180" className="w-full max-w-[300px] h-auto" aria-hidden="true">
+          {[36, 90, 144].map((y, i) => (
+            <g key={y}>
+              <circle cx="44" cy={y} r="8" fill="none" stroke="var(--color-data)" strokeWidth="1.6" />
+              <line x1="52" y1={y} x2="140" y2={i === 1 ? 90 : y === 36 ? 62 : 118} stroke="var(--color-border-mid)" strokeWidth="1" />
+              <line x1="52" y1={y} x2="140" y2="90" stroke="var(--color-data)" strokeWidth="1" opacity="0.55" />
+            </g>
+          ))}
+          <polygon points="160,34 202,90 160,146 118,90" fill="none" stroke="var(--color-accent)" strokeWidth="2" />
+          <circle cx="160" cy="90" r="16" fill="var(--color-accent)" opacity="0.16" />
+          <text x="160" y="93" textAnchor="middle" fill="var(--color-accent)" fontSize="9" fontFamily="monospace" fontWeight="bold">
+            GATE
+          </text>
+          {[56, 124].map((y) => (
+            <g key={y}>
+              <line x1="202" y1="90" x2="266" y2={y} stroke="var(--color-accent)" strokeWidth="1.3" />
+              <rect x="266" y={y - 9} width="18" height="18" fill="none" stroke="var(--color-delta)" strokeWidth="1.6" />
+            </g>
+          ))}
+        </svg>
+      )}
+
+      {type === 'latent' && (
+        <svg viewBox="0 0 320 180" className="w-full max-w-[300px] h-auto" aria-hidden="true">
+          <polygon points="36,30 116,60 116,120 36,150" fill="none" stroke="var(--color-data)" strokeWidth="1.5" />
+          <circle cx="160" cy="90" r="26" fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeDasharray="5 4" />
+          <circle cx="151" cy="82" r="3.5" fill="var(--color-accent)" />
+          <circle cx="169" cy="96" r="3.5" fill="var(--color-delta)" />
+          <circle cx="156" cy="102" r="3" fill="var(--color-data)" />
+          <polygon points="284,30 204,60 204,120 284,150" fill="none" stroke="var(--color-amber)" strokeWidth="1.5" />
+          <line x1="116" y1="90" x2="134" y2="90" stroke="var(--color-ink-muted)" strokeWidth="1.4" />
+          <line x1="186" y1="90" x2="204" y2="90" stroke="var(--color-ink-muted)" strokeWidth="1.4" />
+        </svg>
+      )}
+
+      {type === 'opengl' && (
+        <svg viewBox="0 0 320 180" className="w-full max-w-[300px] h-auto" aria-hidden="true">
+          <polygon points="160,22 234,62 234,132 160,162 86,132 86,62" fill="none" stroke="var(--color-accent)" strokeWidth="1.8" />
+          <polyline points="86,62 160,96 234,62" fill="none" stroke="var(--color-data)" strokeWidth="1.4" />
+          <line x1="160" y1="96" x2="160" y2="162" stroke="var(--color-data)" strokeWidth="1.4" />
+          <line x1="160" y1="22" x2="160" y2="96" stroke="var(--color-border-mid)" strokeDasharray="4 3" />
+        </svg>
+      )}
+
+      {type === 'clinical' && (
+        <svg viewBox="0 0 320 180" className="w-full max-w-[300px] h-auto" aria-hidden="true">
+          <rect x="36" y="30" width="248" height="120" fill="none" stroke="var(--color-data)" strokeWidth="1.5" />
+          <polyline
+            points="52,102 104,102 120,64 138,132 158,82 174,102 268,102"
+            fill="none"
+            stroke="var(--color-accent)"
+            strokeWidth="2.2"
+          />
+          <line x1="36" y1="52" x2="284" y2="52" stroke="var(--color-border)" strokeWidth="1" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+function MetricPill({ metric }) {
+  const color =
+    metric.tone === 'delta'
+      ? 'var(--color-delta)'
+      : metric.tone === 'amber'
+        ? 'var(--color-amber)'
+        : 'var(--color-data)';
+  return (
+    <div className="border border-(--color-border) bg-(--color-bg) px-2.5 py-1">
+      <span className="block font-mono text-[8px] tracking-[0.18em] uppercase text-(--color-ink-muted)">
+        {metric.label}
+      </span>
+      <span className="font-mono text-[11px] font-bold uppercase tabular-nums" style={{ color }}>
+        {metric.value}
+      </span>
+    </div>
+  );
+}
+
+function FlagshipCard({ project, onInspect }) {
+  return (
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="tactical-frame border border-(--color-border-mid) bg-(--color-surface) overflow-hidden mb-8 relative group"
+      style={{ borderLeft: '4px solid var(--color-accent)' }}
+    >
+      {/* Clean Top Telemetry Header Bar */}
+      <div className="px-5 py-2.5 border-b border-(--color-border) bg-(--color-bg) flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <span className="clip-chamfer-badge bg-(--color-accent) text-(--color-on-accent) font-mono text-[10px] font-bold tracking-[0.18em] px-2.5 py-0.5 uppercase">
+            FLAGSHIP // {project.code}
+          </span>
+          <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-(--color-amber) font-semibold">
+            {project.typeLabel} · {project.period}
+          </span>
         </div>
+        <StatusChip status={project.status} />
+      </div>
 
-        <div className="relative z-10 p-8">
-          <div className="flex justify-between items-start mb-6">
-            <StageBadge code="THESIS" />
-            <StatusChip status={project.status} />
-          </div>
-
-          <h3 className="font-display font-bold text-2xl uppercase tracking-[0.03em]
-                         text-(--color-ink) mb-2 w-3/4">
-            {project.title}
-          </h3>
-          <p className="font-display font-light text-[14px] text-(--color-ink-secondary) mb-6
-                        max-w-lg leading-relaxed">
-            {project.description}
-          </p>
-
-          <ScanDivider />
-
-          <div className="flex flex-wrap gap-2 mt-4 mb-8">
-            {project.tech.map(t => <SkillChip key={t} label={t} />)}
-          </div>
-
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <a href={project.liveUrl} target="_blank" rel="noreferrer"
-               className="font-mono text-[11px] tracking-[0.12em] uppercase text-(--color-ink)
-                           hover:text-(--color-accent) transition-colors border-b border-(--color-ink)
-                           hover:border-(--color-accent) pb-0.5">
-              // VIEW PROJECT →
-            </a>
-            {project.githubUrl && (
-               <a href={project.githubUrl} target="_blank" rel="noreferrer"
-                  className="font-mono text-[11px] tracking-[0.12em] uppercase text-(--color-ink-muted)
-                             hover:text-(--color-ink) transition-colors">
-                 GITHUB ↗
-               </a>
+      <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+        {/* True 16:9 Showcase Frame (zero overlapping text on screenshot) */}
+        <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-(--color-border) bg-(--color-bg) p-3 sm:p-4">
+          <div className="w-full aspect-video relative overflow-hidden border border-(--color-border) bg-(--color-bg)">
+            {project.image ? (
+              <>
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.025]"
+                />
+                <div className="absolute inset-0 img-scanline opacity-0 group-hover:opacity-40 transition-opacity duration-300 pointer-events-none" />
+              </>
+            ) : (
+              <ProjectSchematic type={project.schematicType} code={project.code} />
             )}
           </div>
         </div>
-      </motion.article>
-    </div>
-  );
-}
 
-function NeuralIcon() {
-  return (
-    <svg width="80" height="80" viewBox="0 0 80 80" fill="none" stroke="var(--color-ink)" strokeWidth="1" className="opacity-10 pointer-events-none">
-      <circle cx="40" cy="12" r="4" />
-      <circle cx="12" cy="40" r="4" />
-      <circle cx="68" cy="40" r="4" />
-      <circle cx="40" cy="68" r="4" />
-      <circle cx="26" cy="26" r="3" />
-      <circle cx="54" cy="26" r="3" />
-      <line x1="40" y1="16" x2="12" y2="36" opacity="0.5" />
-      <line x1="40" y1="16" x2="68" y2="36" opacity="0.5" />
-      <line x1="40" y1="16" x2="26" y2="23" opacity="0.5" />
-      <line x1="40" y1="16" x2="54" y2="23" opacity="0.5" />
-      <line x1="12" y1="44" x2="26" y2="29" opacity="0.5" />
-      <line x1="68" y1="44" x2="54" y2="29" opacity="0.5" />
-      <line x1="26" y1="29" x2="40" y2="64" opacity="0.5" />
-      <line x1="54" y1="29" x2="40" y2="64" opacity="0.5" />
-    </svg>
-  );
-}
-
-function V1ProjectCard({ project, index }) {
-  const isML = project.category === 'DL/ML RESEARCH';
-
-  return (
-    <div>
-      <motion.div
-        className="bracket-panel clip-chamfer-md bg-white relative overflow-hidden group"
-        initial={{ x: -32, opacity: 0 }}
-        whileInView={{ x: 0, opacity: 1 }}
-        viewport={{ once: true, margin: '-60px' }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <div className={`absolute bottom-2 font-display text-[7rem] text-(--color-ink-muted) leading-none select-none pointer-events-none z-0 opacity-20 ${!projectImages[project.id] || index % 2 === 0 ? 'right-4' : 'left-4'}`}>
-          {String(index + 1).padStart(2, '0')}
-        </div>
-
-        {isML && (
-          <div className="absolute top-4 right-4">
-            <NeuralIcon />
-          </div>
-        )}
-
-        {isML ? (
-          <div className="relative z-10 p-8 flex flex-col justify-center min-h-[220px]">
-            <div className="flex items-center justify-between mb-4">
-              <span className="font-mono text-[11px] tracking-[0.28em] uppercase text-(--color-accent) bg-(--color-ink) px-2.5 py-1 clip-chamfer-md">
-                PROJECT — {String(index + 1).padStart(2, '0')}
-              </span>
-              <span className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-muted)">
-                {categoryLabel[project.id] ?? 'PROJECT'}
-              </span>
-            </div>
-
-            <h3 className="font-display text-[clamp(1.5rem,3vw,2.25rem)] text-(--color-ink) uppercase font-bold tracking-[0.03em] leading-tight">
+        {/* Mission Brief */}
+        <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between h-full">
+          <div>
+            <h3 className="font-display font-extrabold text-2xl sm:text-3xl uppercase tracking-[0.02em] text-(--color-ink) leading-tight">
               {project.title}
             </h3>
 
-            <div className="w-12 h-px bg-(--color-accent) my-4" />
-
-            <p className="font-body text-sm text-(--color-ink-secondary) leading-[1.7] max-w-[52ch]">
-              {project.description}
+            <p className="font-body text-[13.5px] text-(--color-ink-secondary) leading-relaxed mt-3">
+              {project.summary}
             </p>
 
-            <div className="flex flex-wrap gap-1.5 mt-5">
-              {project.tech.map((tech, i) => (
-                <span key={i}
-                  className="clip-chamfer-tech bg-(--color-border) p-px inline-block">
-                  <span
-                    className="clip-chamfer-tech block font-mono text-[11px] tracking-[0.1em] uppercase px-2.5 py-1.5 bg-(--color-bg-alt) text-(--color-ink-secondary)">
-                    {tech}
-                  </span>
-                </span>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-6 mt-6">
-              {project.githubUrl && (
-                <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
-                  className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-secondary) hover:text-(--color-accent) hover:border-b hover:border-(--color-accent) transition-colors duration-150 pb-px">
-                  VIEW CODE →
-                </a>
-              )}
-              {project.liveUrl ? (
-                <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
-                  className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-secondary) hover:text-(--color-accent) hover:border-b hover:border-(--color-accent) transition-colors duration-150 pb-px">
-                  LIVE DEMO →
-                </a>
-              ) : (
-                <span className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-muted)">
-                  WIP →
-                </span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className={`grid grid-cols-1 md:grid-cols-12 ${index % 2 === 0 ? '' : 'md:[direction:rtl]'} relative z-10`}>
-            <div className="md:col-span-5 [direction:ltr]">
-              <div className="w-full h-full min-h-[200px] md:min-h-[260px] bg-(--color-surface) clip-chamfer-md overflow-hidden relative">
-                {projectImages[project.id] ? (
-                  <img src={projectImages[project.id]} alt={project.title} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-muted) px-4 text-center">
-                      {project.category}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className={`md:col-span-7 [direction:ltr] p-8 flex flex-col justify-center ${index % 2 !== 0 ? 'text-right' : ''}`}>
-              <div className="flex items-center justify-between mb-4">
-                <span className="font-mono text-[11px] tracking-[0.28em] uppercase text-(--color-accent) bg-(--color-ink) px-2.5 py-1 clip-chamfer-md">
-                  PROJECT — {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-muted)">
-                  {categoryLabel[project.id] ?? 'PROJECT'}
-                </span>
-              </div>
-
-              <h3 className="font-display text-[clamp(1.5rem,3vw,2.25rem)] text-(--color-ink) uppercase font-bold tracking-[0.03em] leading-tight">
-                {project.title}
-              </h3>
-
-              <div className="w-12 h-px bg-(--color-accent) my-4" />
-
-              <p className={`font-body text-sm text-(--color-ink-secondary) leading-[1.7] max-w-[52ch] ${index % 2 !== 0 ? 'ml-auto' : ''}`}>
-                {project.description}
-              </p>
-
-              <div className={`flex flex-wrap gap-1.5 mt-5 ${index % 2 !== 0 ? 'justify-end' : ''}`}>
-                {project.tech.map((tech, i) => (
-                  <span key={i}
-                    className="clip-chamfer-tech bg-(--color-border) p-px inline-block">
-                    <span
-                      className="clip-chamfer-tech block font-mono text-[11px] tracking-[0.1em] uppercase px-2.5 py-1.5 bg-(--color-bg-alt) text-(--color-ink-secondary)">
-                      {tech}
-                    </span>
-                  </span>
+            {/* Key Metrics */}
+            {project.metrics?.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-4">
+                {project.metrics.map((m) => (
+                  <MetricPill key={m.label} metric={m} />
                 ))}
               </div>
+            )}
 
-              <div className={`flex flex-wrap gap-6 mt-6 ${index % 2 !== 0 ? 'justify-end' : ''}`}>
-                {project.githubUrl && (
-                  <a href={project.githubUrl} target="_blank" rel="noopener noreferrer"
-                    className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-secondary) hover:text-(--color-accent) hover:border-b hover:border-(--color-accent) transition-colors duration-150 pb-px">
-                    VIEW CODE →
-                  </a>
-                )}
-                {project.liveUrl ? (
-                  <a href={project.liveUrl} target="_blank" rel="noopener noreferrer"
-                    className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-secondary) hover:text-(--color-accent) hover:border-b hover:border-(--color-accent) transition-colors duration-150 pb-px">
-                    LIVE DEMO →
-                  </a>
-                ) : (
-                  <span className="font-mono text-[11px] tracking-[0.2em] uppercase text-(--color-ink-muted)">
-                    WIP →
-                  </span>
-                )}
-              </div>
+            {/* Animated Icon + Name Stack */}
+            <div className="flex flex-wrap gap-1.5 mt-4">
+              {project.tech.slice(0, 7).map((t) => (
+                <SkillChip key={t} label={t} size="sm" />
+              ))}
+              {project.tech.length > 7 && (
+                <span className="font-mono text-[10px] px-2 py-1 text-(--color-ink-muted) border border-(--color-border)">
+                  +{project.tech.length - 7}
+                </span>
+              )}
             </div>
           </div>
-        )}
-      </motion.div>
 
-      <div className="w-full h-px bg-(--color-border)" />
-    </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-6 pt-4 border-t border-(--color-border)">
+            <button
+              type="button"
+              onClick={() => onInspect(project)}
+              className="clip-chamfer-sm inline-flex items-center gap-2 px-4 py-2.5 bg-(--color-accent) text-(--color-on-accent) hover:bg-(--color-accent-hover) font-mono text-[11px] font-bold tracking-[0.14em] uppercase transition-colors cursor-pointer"
+            >
+              <FileText size={13} />
+              INSPECT DOSSIER
+              <ArrowUpRight size={13} />
+            </button>
+
+            <div className="flex items-center gap-3.5">
+              {project.liveUrl && (
+                <a
+                  href={project.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] uppercase text-(--color-ink) hover:text-(--color-accent) transition-colors"
+                >
+                  LIVE <ExternalLink size={12} />
+                </a>
+              )}
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] uppercase text-(--color-ink-secondary) hover:text-(--color-ink) transition-colors"
+                >
+                  <FaGithub size={13} /> CODE
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.article>
   );
 }
 
-export function Projects() {
-  const featured = projects[0];
-  const rest = projects.filter(p => p.id !== featured.id);
-
+function ProjectCard({ project, onInspect }) {
   return (
-    <section id="projects" className="py-24 relative bg-(--color-bg-alt) w-full">
-      <div className="absolute top-0 left-0 w-full h-[3px] hazard-stripe opacity-70" />
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.3 }}
+      className="border border-(--color-border) hover:border-(--color-accent) bg-(--color-surface) flex flex-col overflow-hidden group transition-colors duration-200 relative"
+    >
+      {/* Top Endfield Bezel Strip (keeps 16:9 image completely unobstructed!) */}
+      <div className="px-4 py-2 border-b border-(--color-border) bg-(--color-bg) flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-mono text-[10px] font-bold tracking-[0.16em] uppercase text-(--color-accent) shrink-0">
+            {project.code}
+          </span>
+          <span className="text-(--color-border-mid)">/</span>
+          <span className="font-mono text-[9px] tracking-[0.14em] uppercase text-(--color-ink-muted) truncate">
+            {project.typeLabel}
+          </span>
+        </div>
+        <StatusChip status={project.status} />
+      </div>
 
-      <div className="max-w-screen-xl mx-auto px-6 md:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-72px' }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
-            <div>
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-2 h-2 bg-(--color-accent) rotate-45 flex-shrink-0" />
-                <span className="font-mono text-[11px] tracking-[0.28em] uppercase text-(--color-accent) bg-(--color-ink) px-2.5 py-1 clip-chamfer-md">
-                  / PROJECTS
-                </span>
-              </div>
-              <h2 className="font-display text-[clamp(2.5rem,5.5vw,4rem)] text-(--color-ink) uppercase font-bold mt-1 leading-[0.98]">
-                THINGS I'VE BUILT
-              </h2>
+      {/* Exact 16:9 Media Frame */}
+      <div className="w-full aspect-video relative overflow-hidden border-b border-(--color-border) bg-(--color-bg)">
+        {project.image ? (
+          <>
+            <img
+              src={project.image}
+              alt={project.title}
+              className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+            <div className="absolute inset-0 img-scanline opacity-0 group-hover:opacity-40 transition-opacity duration-300 pointer-events-none" />
+          </>
+        ) : (
+          <ProjectSchematic type={project.schematicType} code={project.code} />
+        )}
+      </div>
+
+      {/* Body */}
+      <div className="p-5 flex flex-col flex-1 justify-between">
+        <div>
+          <h3 className="font-display font-bold text-2xl uppercase tracking-[0.02em] text-(--color-ink) leading-tight group-hover:text-(--color-accent) transition-colors">
+            {project.title}
+          </h3>
+
+          <p className="font-body text-[13.5px] text-(--color-ink-secondary) leading-relaxed mt-2.5 line-clamp-3">
+            {project.summary}
+          </p>
+
+          {project.metrics?.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              {project.metrics.map((m) => (
+                <MetricPill key={m.label} metric={m} />
+              ))}
             </div>
-            <div className="font-mono text-[11px] text-(--color-ink-muted) tracking-[0.2em] uppercase text-right leading-relaxed">
-              PROJECT PORTFOLIO<br />
-              ACADEMIC &amp; PERSONAL PROJECTS
-            </div>
+          )}
+
+          {/* Animated Icon + Stack Name Chips */}
+          <div className="flex flex-wrap gap-1.5 mt-4">
+            {project.tech.slice(0, 6).map((t) => (
+              <SkillChip key={t} label={t} size="sm" />
+            ))}
+            {project.tech.length > 6 && (
+              <span className="font-mono text-[10px] px-2 py-1 text-(--color-ink-muted) border border-(--color-border)">
+                +{project.tech.length - 6}
+              </span>
+            )}
           </div>
-          <div className="w-full h-px bg-(--color-border) mb-16" />
-        </motion.div>
-
-        <div className="flex flex-col">
-          {rest.map((project, index) => (
-            <V1ProjectCard key={project.id} project={project} index={index} />
-          ))}
         </div>
 
-        {featured && (
-          <div className="mt-12">
-            <FeaturedCard project={featured} />
+        <div className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-(--color-border)">
+          <button
+            type="button"
+            onClick={() => onInspect(project)}
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-(--color-accent) hover:underline cursor-pointer"
+          >
+            <FileText size={12} />
+            INSPECT DOSSIER
+          </button>
+
+          <div className="flex items-center gap-3.5">
+            {project.liveUrl && (
+              <a
+                href={project.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[10px] tracking-[0.14em] uppercase text-(--color-ink) hover:text-(--color-accent) transition-colors"
+              >
+                LIVE <ExternalLink size={11} />
+              </a>
+            )}
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[10px] tracking-[0.14em] uppercase text-(--color-ink-secondary) hover:text-(--color-ink) transition-colors"
+              >
+                <FaGithub size={12} /> CODE
+              </a>
+            )}
           </div>
+        </div>
+      </div>
+    </motion.article>
+  );
+}
+
+export function Projects({ onInspectProject }) {
+  const [activeTab, setActiveTab] = useState('production');
+  const [subFilter, setSubFilter] = useState('ALL');
+  const [query, setQuery] = useState('');
+
+  const tabProjects = useMemo(
+    () => projects.filter((p) => p.track === activeTab),
+    [activeTab]
+  );
+
+  const subCategories = useMemo(() => {
+    const unique = Array.from(new Set(tabProjects.map((p) => p.subCategory)));
+    return ['ALL', ...unique];
+  }, [tabProjects]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return tabProjects.filter((p) => {
+      const matchCat = subFilter === 'ALL' || p.subCategory === subFilter;
+      const matchQuery =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.summary.toLowerCase().includes(q) ||
+        p.tech.some((t) => t.toLowerCase().includes(q));
+      return matchCat && matchQuery;
+    });
+  }, [tabProjects, subFilter, query]);
+
+  const flagship = filtered.find((p) => p.featured);
+  const gridItems = filtered.filter((p) => !flagship || p.id !== flagship.id);
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId);
+    setSubFilter('ALL');
+    setQuery('');
+  };
+
+  const activeTabMeta = PROJECT_TABS.find((t) => t.id === activeTab);
+
+  return (
+    <section
+      id="projects"
+      className="py-24 relative bg-(--color-bg-alt) border-y border-(--color-border)"
+    >
+      <div className="max-w-screen-xl mx-auto px-6 md:px-12">
+        <SectionHeader
+          id="SYS-04"
+          title="SYSTEMS & RESEARCH ARCHIVES"
+          subtitle="Separated cleanly between commercial/production-grade software systems and academic ML research & foundational engineering."
+          rightMeta={`${projects.length} INDEXED SYSTEMS`}
+        />
+
+        {/* Primary 2-Tab Endfield Switcher */}
+        <div
+          role="tablist"
+          aria-label="Project archive categories"
+          className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6"
+        >
+          {PROJECT_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            const count = projects.filter((p) => p.track === tab.id).length;
+            return (
+              <button
+                key={tab.id}
+                role="tab"
+                type="button"
+                aria-selected={isActive}
+                onClick={() => handleTabChange(tab.id)}
+                className={`relative p-5 text-left border transition-colors cursor-pointer ${
+                  isActive
+                    ? 'border-(--color-accent) bg-(--color-surface)'
+                    : 'border-(--color-border) bg-(--color-bg) hover:border-(--color-border-mid)'
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="project-tab-bar"
+                    className="absolute top-0 left-0 right-0 h-[3px] bg-(--color-accent)"
+                    transition={{ duration: 0.25 }}
+                  />
+                )}
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span
+                    className={`font-mono text-[10px] tracking-[0.2em] uppercase font-semibold ${
+                      isActive ? 'text-(--color-accent)' : 'text-(--color-ink-muted)'
+                    }`}
+                  >
+                    {tab.code}
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] font-bold px-2 py-0.5 tabular-nums ${
+                      isActive
+                        ? 'bg-(--color-accent) text-(--color-on-accent)'
+                        : 'bg-(--color-surface) text-(--color-ink-muted) border border-(--color-border)'
+                    }`}
+                  >
+                    {String(count).padStart(2, '0')} ITEMS
+                  </span>
+                </div>
+                <div className="font-display font-extrabold text-2xl uppercase tracking-[0.03em] text-(--color-ink)">
+                  {tab.label}
+                </div>
+                <p className="font-body text-[12.5px] text-(--color-ink-secondary) mt-1">
+                  {tab.subtitle}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sub-Filter Capsules + Metadata Search */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 mb-8 border-b border-(--color-border)">
+          <div className="flex flex-wrap items-center gap-2">
+            {subCategories.map((cat) => {
+              const active = subFilter === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSubFilter(cat)}
+                  className={`px-3 py-1.5 font-mono text-[10px] tracking-[0.14em] uppercase border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-(--color-accent) text-(--color-on-accent) border-(--color-accent) font-bold'
+                      : 'bg-(--color-bg) text-(--color-ink-secondary) border-(--color-border) hover:border-(--color-ink-muted)'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full md:w-72">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-(--color-ink-muted)"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search ${activeTabMeta?.shortLabel.toLowerCase()}...`}
+              aria-label="Filter projects by title or technology"
+              className="w-full pl-9 pr-3 py-2 bg-(--color-bg) border border-(--color-border) focus:border-(--color-accent) outline-none font-mono text-[11px] text-(--color-ink) placeholder:text-(--color-ink-muted)"
+            />
+          </div>
+        </div>
+
+        {/* Archive Listing */}
+        {filtered.length === 0 ? (
+          <div className="border border-(--color-border) bg-(--color-surface) p-12 text-center">
+            <p className="font-mono text-xs tracking-[0.2em] uppercase text-(--color-ink-muted) mb-4">
+              // NO MATCHING ARCHIVE ENTRIES FOR &ldquo;{query}&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSubFilter('ALL');
+                setQuery('');
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 border border-(--color-accent) text-(--color-accent) font-mono text-[11px] tracking-[0.15em] uppercase cursor-pointer"
+            >
+              <RotateCcw size={12} /> RESET FILTERS
+            </button>
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${activeTab}-${subFilter}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              {flagship && (
+                <FlagshipCard project={flagship} onInspect={onInspectProject} />
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {gridItems.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    onInspect={onInspectProject}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          </AnimatePresence>
         )}
       </div>
     </section>

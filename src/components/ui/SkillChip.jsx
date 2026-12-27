@@ -1,27 +1,23 @@
-export function SkillChip({ label, size = "default" }) {
-  const isFeatured = false; // Could pass via prop for accent coloring if needed
+import { motion } from 'framer-motion';
+import { TechIcon } from './TechIcon';
 
-  // Outer span carries the border color + chamfer clip so the 1px edge
-  // follows the 45-degree cuts (clip-path would slice a regular border).
-  // Inner span carries the fill with the same clip, inset by p-px.
+export function SkillChip({ label, size = 'default', highlight = false }) {
   return (
-    <div
-      className={`clip-chamfer-tech p-px transition-colors duration-200
-                bg-(--color-border) hover:bg-(--color-ink)
-                ${isFeatured ? "bg-(--color-accent)" : ""}`}
+    <motion.span
+      whileHover={{ y: -1.5, scale: 1.03 }}
+      transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+      className={`group/chip inline-flex items-center gap-1.5 font-mono uppercase whitespace-nowrap border transition-colors duration-200 select-none ${
+        size === 'sm'
+          ? 'px-2.5 py-1 text-[10px] tracking-[0.07em]'
+          : 'px-3 py-1.5 text-[11px] tracking-[0.07em]'
+      } ${
+        highlight
+          ? 'border-(--color-accent)/80 bg-(--color-accent)/10 text-(--color-ink)'
+          : 'border-(--color-border) bg-(--color-bg) text-(--color-ink-secondary) hover:border-(--color-accent)/70 hover:text-(--color-ink) hover:bg-(--color-surface-2)/60'
+      }`}
     >
-      <div
-        className={`clip-chamfer-tech font-mono uppercase whitespace-nowrap
-                  bg-(--color-bg) text-(--color-ink-secondary)
-                  hover:text-(--color-ink)
-                  ${size === "sm" ? "px-2 py-1 text-[9px]" : "px-3 py-1.5 text-[11px]"}
-                  ${isFeatured ? "bg-(--color-accent) text-(--color-on-accent)" : ""}`}
-        style={{
-          borderLeft: isFeatured ? "none" : "2px solid var(--color-ink)",
-        }}
-      >
-        {label}
-      </div>
-    </div>
+      <TechIcon label={label} size={size === 'sm' ? 12 : 14} active={highlight} />
+      <span>{label}</span>
+    </motion.span>
   );
 }
