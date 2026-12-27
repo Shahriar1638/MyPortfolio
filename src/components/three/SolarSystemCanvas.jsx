@@ -584,6 +584,33 @@ export function SolarSystemCanvas({
       };
     });
 
+    // ─── CROSS-DOMAIN ORBITAL RESONANCE ARCS (ILLUMINATED IN BIRD'S-EYE) ─
+    const arcPairs = [];
+    const seenPairs = new Set();
+    skillDomains.forEach((dom, i) => {
+      dom.connections.forEach((cid) => {
+        const j = skillDomains.findIndex((d) => d.id === cid);
+        if (j < 0) return;
+        const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+        if (seenPairs.has(key)) return;
+        seenPairs.add(key);
+
+        const segs = 24;
+        const posArr = new Float32Array((segs + 1) * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+        const mat = new THREE.LineBasicMaterial({
+          color: new THREE.Color(dom.color),
+          transparent: true,
+          opacity: 0,
+        });
+        const line = new THREE.Line(geo, mat);
+        scene.add(line);
+        disposables.push(geo, mat);
+        arcPairs.push({ i, j, segs, posArr, geo, mat });
+      });
+    });
+
     // Subtle Pointer Parallax
     let ptrX = 0;
     let ptrY = 0;
@@ -604,8 +631,12 @@ export function SolarSystemCanvas({
     resizeObs.observe(container);
 
     let inView = true;
+    let needsSnap = false;
     const io = new IntersectionObserver(
       ([entry]) => {
+        if (entry.isIntersecting && !inView) {
+          needsSnap = true;
+        }
         inView = entry.isIntersecting;
       },
       { threshold: 0.02 }
@@ -632,8 +663,14 @@ export function SolarSystemCanvas({
       const elapsed = clock.elapsedTime;
       const isLight = themeRef.current === 'light';
 
-      // Smoothly damp scroll progress for cinema-grade scrub inertia
+      // Smoothly damp scroll progress (snap cleanly after big nav jumps so camera never whips)
       const targetP = progressRef.current ?? 0;
+      if (needsSnap) {
+        if (Math.abs(targetP - smoothProgress) > 0.35) {
+          smoothProgress = targetP;
+        }
+        needsSnap = false;
+      }
       smoothProgress += (targetP - smoothProgress) * (1 - Math.exp(-dt * 7.5));
 
       // Update central star & ambience
@@ -766,6 +803,29 @@ export function SolarSystemCanvas({
           } else {
             pTag.style.opacity = '0';
           }
+        }
+      });
+
+      // Animate glowing cross-domain resonance arcs in Bird's-Eye Overview
+      const arcTargetOpacity = isOverview ? (isLight ? 0.36 : 0.42) : 0;
+      arcPairs.forEach((arc) => {
+        arc.mat.opacity = THREE.MathUtils.lerp(arc.mat.opacity, arcTargetOpacity, dt * 4.5);
+        if (arc.mat.opacity > 0.01) {
+          const pA = livePositions[arc.i];
+          const pB = livePositions[arc.j];
+          const midX = (pA.x + pB.x) * 0.5;
+          const midZ = (pA.z + pB.z) * 0.5;
+          const dist = pA.distanceTo(pB);
+          const peakY = Math.min(2.8 + dist * 0.14, 7.5);
+          for (let s = 0; s <= arc.segs; s++) {
+            const t = s / arc.segs;
+            const omt = 1 - t;
+            // Quadratic Bezier arc over the ecliptic plane
+            arc.posArr[s * 3] = omt * omt * pA.x + 2 * omt * t * midX + t * t * pB.x;
+            arc.posArr[s * 3 + 1] = omt * omt * pA.y + 2 * omt * t * peakY + t * t * pB.y;
+            arc.posArr[s * 3 + 2] = omt * omt * pA.z + 2 * omt * t * midZ + t * t * pB.z;
+          }
+          arc.geo.attributes.position.needsUpdate = true;
         }
       });
 

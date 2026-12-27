@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 
 export function SectionHeader({ id, title, subtitle, rightMeta }) {
   const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.4 });
+  const isInView = useInView(ref, { once: false, amount: 0.25 });
 
   return (
     <div ref={ref} className="mb-12">

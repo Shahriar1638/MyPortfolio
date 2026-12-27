@@ -1,8 +1,12 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Download, Mail, Phone, ArrowRight, Compass, Layers3, ScanLine, Check } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { TalosOrbitalCanvas } from '../three/TalosOrbitalCanvas';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const CAMERA_MODES = [
   { id: 'orbital', label: 'ORBITAL', icon: Compass },
@@ -11,6 +15,9 @@ const CAMERA_MODES = [
 ];
 
 export function Hero({ theme, liteMode }) {
+  const sectionRef = useRef(null);
+  const hudContentRef = useRef(null);
+  const scrollExitRef = useRef(0);
   const [camPreset, setCamPreset] = useState('orbital');
   const [copiedKey, setCopiedKey] = useState(null);
   const [telemetry, setTelemetry] = useState({
@@ -25,6 +32,48 @@ export function Hero({ theme, liteMode }) {
     setTelemetry(next);
   }, []);
 
+  // GSAP ScrollTrigger camera dive & HUD peel as user transitions into SYS-01
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || liteMode) {
+      scrollExitRef.current = 0;
+      return;
+    }
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: 0.75,
+        onUpdate: (self) => {
+          scrollExitRef.current = self.progress;
+        },
+      });
+
+      if (hudContentRef.current) {
+        gsap.to(hudContentRef.current, {
+          y: -52,
+          opacity: 0.15,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: el,
+            start: '12% top',
+            end: 'bottom top',
+            scrub: 0.75,
+          },
+        });
+      }
+    }, el);
+
+    return () => {
+      ctx.revert();
+      scrollExitRef.current = 0;
+    };
+  }, [liteMode]);
+
   const copyContact = (key, value) => {
     navigator.clipboard?.writeText(value).then(() => {
       setCopiedKey(key);
@@ -35,6 +84,7 @@ export function Hero({ theme, liteMode }) {
   return (
     <section
       id="hero"
+      ref={sectionRef}
       className="relative min-h-[100dvh] w-full overflow-hidden flex items-center pt-14 bg-(--color-bg)"
     >
       {/* Interactive Full-Bleed Three.js Topographic & Orbital Scene */}
@@ -42,10 +92,11 @@ export function Hero({ theme, liteMode }) {
         theme={theme}
         preset={camPreset}
         liteMode={liteMode}
+        scrollExitRef={scrollExitRef}
         onTelemetry={handleTelemetry}
       />
 
-      {/* Directional Readability Scrim (Left text zone stays crisp; Right 3D rig stays vivid) */}
+      {/* Directional Readability Scrim */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -70,8 +121,11 @@ export function Hero({ theme, liteMode }) {
         </span>
       </div>
 
-      {/* Main Content Grid (pointer-events-none on wrapper so canvas drag works in empty zones!) */}
-      <div className="relative z-10 max-w-screen-xl mx-auto px-6 md:px-12 py-16 w-full pointer-events-none">
+      {/* Main Content Grid */}
+      <div
+        ref={hudContentRef}
+        className="relative z-10 max-w-screen-xl mx-auto px-6 md:px-12 py-16 w-full pointer-events-none"
+      >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           {/* Left Primary Identity HUD Zone */}
           <div className="lg:col-span-7 pointer-events-auto">
@@ -114,9 +168,19 @@ export function Hero({ theme, liteMode }) {
               transition={{ duration: 0.5, delay: 0.24 }}
               className="font-body text-[15px] sm:text-[16px] text-(--color-ink-secondary) max-w-xl leading-relaxed mb-6"
             >
-              Software Engineer building <strong className="text-(--color-ink) font-medium">production backend architectures</strong>,{' '}
-              <strong className="text-(--color-ink) font-medium">guardrailed autonomous AI agents</strong>, and{' '}
-              <strong className="text-(--color-ink) font-medium">full-stack cloud platforms</strong>—from system specification and UI craft to deployment and self-healing operations.
+              Software Engineer building{' '}
+              <strong className="text-(--color-ink) font-medium">
+                production backend architectures
+              </strong>
+              ,{' '}
+              <strong className="text-(--color-ink) font-medium">
+                guardrailed autonomous AI agents
+              </strong>
+              , and{' '}
+              <strong className="text-(--color-ink) font-medium">
+                full-stack cloud platforms
+              </strong>
+              —from system specification and UI craft to deployment and self-healing operations.
             </motion.p>
 
             {/* Structured Endfield Telemetry Strip */}
@@ -166,7 +230,7 @@ export function Hero({ theme, liteMode }) {
               </a>
 
               <a
-                href="/MyPortfolio/MD_Shahriar_Hossain_cv.pdf"
+                href={`${import.meta.env.BASE_URL}MD_Shahriar_Hossain_cv.pdf`}
                 download
                 className="inline-flex items-center gap-2 px-4 py-3 border border-(--color-border) bg-(--color-bg)/70 hover:border-(--color-ink) text-(--color-ink-secondary) hover:text-(--color-ink) font-mono text-[11px] tracking-[0.14em] uppercase transition-colors"
               >
@@ -178,7 +242,11 @@ export function Hero({ theme, liteMode }) {
                 onClick={() => copyContact('email', 'shafim1638@gmail.com')}
                 className="inline-flex items-center gap-1.5 px-3.5 py-3 border border-(--color-border) bg-(--color-bg)/70 hover:border-(--color-accent) text-(--color-ink-secondary) hover:text-(--color-ink) font-mono text-[11px] tracking-[0.12em] uppercase transition-colors cursor-pointer"
               >
-                {copiedKey === 'email' ? <Check size={13} className="text-(--color-ok)" /> : <Mail size={13} />}
+                {copiedKey === 'email' ? (
+                  <Check size={13} className="text-(--color-ok)" />
+                ) : (
+                  <Mail size={13} />
+                )}
                 {copiedKey === 'email' ? 'COPIED' : 'EMAIL'}
               </button>
 
@@ -266,7 +334,7 @@ export function Hero({ theme, liteMode }) {
       {/* Bottom Scroll Hint */}
       <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 hidden sm:flex flex-col items-center gap-1.5 pointer-events-none">
         <span className="font-mono text-[9px] tracking-[0.26em] text-(--color-ink-muted) uppercase">
-          SCROLL TO INSPECT
+          SCROLL TO DESCEND
         </span>
         <div className="w-px h-6 bg-gradient-to-b from-(--color-accent) to-transparent" />
       </div>

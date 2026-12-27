@@ -1,8 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Server, Bot, FlaskConical } from 'lucide-react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ChevronDown, Server, Bot, FlaskConical, GraduationCap } from 'lucide-react';
 import { SectionHeader } from '../ui/SectionHeader';
 import { educationHistory, topCourses } from '../../data/skills';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const PILLARS = [
   {
@@ -28,11 +32,161 @@ const PILLARS = [
   },
 ];
 
+function bindBidirectionalReveal(targets, triggerEl, opts = {}) {
+  const { stagger = 0.08, dist = 26, duration = 0.58 } = opts;
+  const els = gsap.utils.toArray(targets, triggerEl);
+  if (!els.length) return;
+
+  const isVisibleNow = () => {
+    const r = triggerEl.getBoundingClientRect();
+    return r.top < window.innerHeight * 0.95 && r.bottom > 0;
+  };
+
+  if (!isVisibleNow()) {
+    gsap.set(els, { opacity: 0, y: dist });
+  }
+
+  ScrollTrigger.create({
+    trigger: triggerEl,
+    start: 'top 92%',
+    end: 'bottom 4%',
+    onEnter: () => {
+      gsap.fromTo(
+        els,
+        { opacity: 0, y: dist },
+        { opacity: 1, y: 0, duration, stagger, ease: 'power3.out', overwrite: 'auto' }
+      );
+    },
+    onEnterBack: () => {
+      gsap.fromTo(
+        els,
+        { opacity: 0, y: -dist * 0.85 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: duration * 0.92,
+          stagger: { each: stagger, from: 'end' },
+          ease: 'power3.out',
+          overwrite: 'auto',
+        }
+      );
+    },
+    onLeave: () => {
+      gsap.set(els, { opacity: 0, y: -dist * 0.85 });
+    },
+    onLeaveBack: () => {
+      gsap.set(els, { opacity: 0, y: dist });
+    },
+  });
+}
+
 export function About() {
+  const sectionRef = useRef(null);
+  const bioRef = useRef(null);
+  const pillarsRef = useRef(null);
+  const eduListRef = useRef(null);
   const [showCourses, setShowCourses] = useState(false);
 
+  // Bidirectional forward + backward GSAP choreography & scrubbed academic timeline spine
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      if (bioRef.current) {
+        bindBidirectionalReveal([bioRef.current], bioRef.current, { dist: 24, duration: 0.62 });
+      }
+      if (pillarsRef.current) {
+        bindBidirectionalReveal('.about-pillar', pillarsRef.current, {
+          stagger: 0.09,
+          dist: 26,
+          duration: 0.56,
+        });
+      }
+
+      // Academic Timeline Spine (continuously scrubbed forward AND backward!)
+      if (eduListRef.current) {
+        gsap.fromTo(
+          '.edu-spine-fill',
+          { scaleY: 0 },
+          {
+            scaleY: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: eduListRef.current,
+              start: 'top 84%',
+              end: 'bottom 58%',
+              scrub: 0.55,
+            },
+          }
+        );
+
+        // Each Academic Credential card has directional shutter + node pulse
+        const eduCards = gsap.utils.toArray('.about-edu', eduListRef.current);
+        eduCards.forEach((card) => {
+          const node = card.querySelector('.edu-node');
+          const accentBar = card.querySelector('.edu-accent-bar');
+
+          const playIn = (fromY) => {
+            gsap.fromTo(
+              card,
+              { opacity: 0, y: fromY, clipPath: 'inset(0 18% 0 0)' },
+              {
+                opacity: 1,
+                y: 0,
+                clipPath: 'inset(0 0% 0 0)',
+                duration: 0.62,
+                ease: 'power3.out',
+                overwrite: 'auto',
+              }
+            );
+            if (node) {
+              gsap.fromTo(
+                node,
+                { scale: 0.4, opacity: 0 },
+                { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(2)', overwrite: 'auto' }
+              );
+            }
+            if (accentBar) {
+              gsap.fromTo(
+                accentBar,
+                { scaleX: 0 },
+                { scaleX: 1, duration: 0.55, delay: 0.12, ease: 'power2.out', overwrite: 'auto' }
+              );
+            }
+          };
+
+          const rect = card.getBoundingClientRect();
+          if (!(rect.top < window.innerHeight * 0.95 && rect.bottom > 0)) {
+            gsap.set(card, { opacity: 0, y: 26 });
+          }
+
+          ScrollTrigger.create({
+            trigger: card,
+            start: 'top 90%',
+            end: 'bottom 4%',
+            onEnter: () => playIn(26),
+            onEnterBack: () => playIn(-22),
+            onLeave: () => gsap.set(card, { opacity: 0, y: -22 }),
+            onLeaveBack: () => gsap.set(card, { opacity: 0, y: 26 }),
+          });
+        });
+      }
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
+
+  // Recalculate downstream ScrollTrigger positions whenever coursework drawer expands/collapses
+  useEffect(() => {
+    const id = setTimeout(() => ScrollTrigger.refresh(), 320);
+    return () => clearTimeout(id);
+  }, [showCourses]);
+
   return (
-    <section id="about" className="py-24 px-6 md:px-12 max-w-screen-xl mx-auto">
+    <section id="about" ref={sectionRef} className="py-24 px-6 md:px-12 max-w-screen-xl mx-auto">
       <SectionHeader
         id="SYS-01"
         title="OPERATOR PROFILE"
@@ -43,7 +197,10 @@ export function About() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left: Bio & Core Pillars */}
         <div className="lg:col-span-7 flex flex-col gap-6">
-          <div className="border border-(--color-border) bg-(--color-surface) p-6 sm:p-7 relative">
+          <div
+            ref={bioRef}
+            className="border border-(--color-border) bg-(--color-surface) p-6 sm:p-7 relative"
+          >
             <div className="absolute top-0 left-0 w-1 h-full bg-(--color-accent)" />
             <p className="font-body text-[15px] leading-[1.8] text-(--color-ink-secondary)">
               I&apos;m a Computer Science graduate focused on engineering{' '}
@@ -71,11 +228,11 @@ export function About() {
           </div>
 
           {/* 3 Core Engineering Pillars */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div ref={pillarsRef} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {PILLARS.map(({ icon: Icon, code, title, desc, accent }) => (
               <div
                 key={code}
-                className="border border-(--color-border) bg-(--color-surface) p-4 flex flex-col gap-2.5 hover:border-(--color-border-mid) transition-colors"
+                className="about-pillar border border-(--color-border) bg-(--color-surface) p-4 flex flex-col gap-2.5 hover:border-(--color-accent)/60 transition-colors"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] tracking-[0.18em] text-(--color-ink-muted)">
@@ -93,7 +250,7 @@ export function About() {
             ))}
           </div>
 
-          {/* Expandable Distinction Coursework */}
+          {/* Expandable Distinction Coursework with Animated GPA Meters */}
           <div className="border border-(--color-border) bg-(--color-surface)">
             <button
               type="button"
@@ -124,33 +281,54 @@ export function About() {
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   className="overflow-hidden border-t border-(--color-border)"
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-(--color-border)">
-                    {topCourses.map((c) => (
-                      <div
-                        key={c.code}
-                        className="bg-(--color-bg) px-4 py-2.5 flex items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="font-mono text-[10px] text-(--color-ink-muted) tabular-nums">
-                            {c.code}
-                          </span>
-                          <span className="font-body text-[13px] text-(--color-ink) truncate">
-                            {c.title}
-                          </span>
-                        </div>
-                        <span
-                          className="font-mono text-[11px] font-bold tabular-nums shrink-0"
-                          style={{
-                            color: c.gpa === '4.0' ? 'var(--color-accent)' : 'var(--color-data)',
-                          }}
+                    {topCourses.map((c, idx) => {
+                      const pct = c.gpa === '4.0' ? 100 : 92.5;
+                      const barColor =
+                        c.gpa === '4.0' ? 'var(--color-accent)' : 'var(--color-data)';
+                      return (
+                        <motion.div
+                          key={c.code}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: 0.26, delay: idx * 0.035 }}
+                          className="bg-(--color-bg) px-4 py-3 flex flex-col gap-1.5"
                         >
-                          {c.gpa}
-                        </span>
-                      </div>
-                    ))}
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="font-mono text-[10px] text-(--color-ink-muted) tabular-nums">
+                                {c.code}
+                              </span>
+                              <span className="font-body text-[13px] text-(--color-ink) truncate">
+                                {c.title}
+                              </span>
+                            </div>
+                            <span
+                              className="font-mono text-[11px] font-bold tabular-nums shrink-0"
+                              style={{ color: barColor }}
+                            >
+                              {c.gpa}
+                            </span>
+                          </div>
+                          <div className="h-[2px] w-full bg-(--color-border) overflow-hidden">
+                            <motion.div
+                              initial={{ scaleX: 0 }}
+                              animate={{ scaleX: pct / 100 }}
+                              transition={{
+                                duration: 0.55,
+                                delay: idx * 0.04 + 0.1,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              className="h-full origin-left"
+                              style={{ backgroundColor: barColor }}
+                            />
+                          </div>
+                        </motion.div>
+                      );
+                    })}
                   </div>
                 </motion.div>
               )}
@@ -158,49 +336,75 @@ export function About() {
           </div>
         </div>
 
-        {/* Right: Education Dossier */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
+        {/* Right: Scrubbed Vertical Academic Credentials Timeline */}
+        <div ref={eduListRef} className="lg:col-span-5 flex flex-col gap-4 relative">
           <div className="flex items-center gap-2.5 mb-1">
+            <GraduationCap size={14} className="text-(--color-accent)" />
             <span className="font-mono text-[10px] tracking-[0.22em] text-(--color-ink-muted) uppercase">
-              // ACADEMIC CREDENTIALS
+              // ACADEMIC RECORD TIMELINE
             </span>
             <div className="h-px flex-1 bg-(--color-border)" />
           </div>
 
-          {educationHistory.map((edu, i) => (
+          <div className="relative pl-6 flex flex-col gap-4">
+            {/* Continuous Bidirectional Scrubbed Timeline Spine */}
             <div
-              key={edu.degree}
-              className="border border-(--color-border) bg-(--color-surface) p-5 relative transition-colors hover:border-(--color-border-mid)"
-              style={{
-                borderLeft: `3px solid ${edu.primary ? 'var(--color-accent)' : 'var(--color-border-mid)'}`,
-              }}
+              className="absolute left-[7px] top-3 bottom-3 w-[2px] bg-(--color-border)"
+              aria-hidden="true"
             >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="font-mono text-[10px] tracking-[0.18em] text-(--color-ink-muted) tabular-nums">
-                  EDU-0{i + 1} · {edu.period}
-                </span>
-                <span
-                  className="font-mono text-[9px] tracking-[0.16em] uppercase px-2 py-0.5 border"
-                  style={{
-                    borderColor: edu.primary ? 'var(--color-accent)' : 'var(--color-border)',
-                    color: edu.primary ? 'var(--color-accent)' : 'var(--color-ink-muted)',
-                  }}
-                >
-                  {edu.status}
-                </span>
-              </div>
-
-              <h3 className="font-display font-bold text-xl uppercase tracking-[0.03em] text-(--color-ink)">
-                {edu.degree}
-              </h3>
-              <p className="font-body text-[13px] text-(--color-ink-secondary) mt-0.5">
-                {edu.institution}
-              </p>
-              <p className="font-mono text-[11px] text-(--color-ink) mt-3 pt-2.5 border-t border-(--color-border) tabular-nums">
-                {edu.metric}
-              </p>
+              <div className="edu-spine-fill origin-top w-full h-full bg-(--color-accent)" />
             </div>
-          ))}
+
+            {educationHistory.map((edu, i) => (
+              <div
+                key={edu.degree}
+                className="about-edu border border-(--color-border) bg-(--color-surface) p-5 relative transition-colors hover:border-(--color-accent)/70 group"
+              >
+                {/* Timeline Milestone Diamond Node */}
+                <span
+                  className="edu-node absolute -left-[23px] top-6 w-3 h-3 rotate-45 border-2 transition-transform duration-200 group-hover:scale-125"
+                  style={{
+                    borderColor: edu.primary ? 'var(--color-accent)' : 'var(--color-data)',
+                    backgroundColor: edu.primary ? 'var(--color-accent)' : 'var(--color-bg)',
+                  }}
+                  aria-hidden="true"
+                />
+
+                {/* Top Animated Signal Accent Strip */}
+                <div
+                  className="edu-accent-bar origin-left absolute top-0 left-0 right-0 h-[2px]"
+                  style={{
+                    backgroundColor: edu.primary ? 'var(--color-accent)' : 'var(--color-border-mid)',
+                  }}
+                />
+
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-(--color-ink-muted) tabular-nums">
+                    EDU-0{i + 1} · {edu.period}
+                  </span>
+                  <span
+                    className="font-mono text-[9px] tracking-[0.16em] uppercase px-2 py-0.5 border"
+                    style={{
+                      borderColor: edu.primary ? 'var(--color-accent)' : 'var(--color-border)',
+                      color: edu.primary ? 'var(--color-accent)' : 'var(--color-ink-muted)',
+                    }}
+                  >
+                    {edu.status}
+                  </span>
+                </div>
+
+                <h3 className="font-display font-bold text-xl uppercase tracking-[0.03em] text-(--color-ink) group-hover:text-(--color-accent) transition-colors">
+                  {edu.degree}
+                </h3>
+                <p className="font-body text-[13px] text-(--color-ink-secondary) mt-0.5">
+                  {edu.institution}
+                </p>
+                <p className="font-mono text-[11px] text-(--color-ink) mt-3 pt-2.5 border-t border-(--color-border) tabular-nums">
+                  {edu.metric}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

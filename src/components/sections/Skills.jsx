@@ -1,10 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Orbit, Eye, ArrowDown, Compass } from 'lucide-react';
 import { SectionHeader } from '../ui/SectionHeader';
 import { SkillChip } from '../ui/SkillChip';
 import { SolarSystemCanvas } from '../three/SolarSystemCanvas';
 import { skillDomains } from '../../data/skills';
+import { smoothScrollToY } from '../../lib/useSmoothScroll';
+
+gsap.registerPlugin(ScrollTrigger);
 
 // Scroll anchor percentages matching SolarSystemCanvas timeline
 // 0.06..0.86 => 8 planets (0.10 each; center of planet i is 0.06 + i * 0.10 + 0.03)
@@ -16,48 +21,47 @@ function getPlanetScrollFraction(idx) {
 export function Skills({ theme, liteMode }) {
   const sectionRef = useRef(null);
   const progressRef = useRef(0);
+  const scrollDirRef = useRef(1);
+  const progressBarRef = useRef(null);
+  const flightPctRef = useRef(null);
   const [phaseState, setPhaseState] = useState({ phase: 'intro', activeIndex: 0 });
-  const [uiProgress, setUiProgress] = useState(0);
 
-  // Track smooth normalized scroll progress inside the tall sticky runway
+  // GSAP ScrollTrigger scrubbed progression synced with Lenis (0 React re-renders per scroll frame!)
   useEffect(() => {
-    if (liteMode) return;
-    let rafId = 0;
+    const el = sectionRef.current;
+    if (!el || liteMode) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-    const updateProgress = () => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const scrollable = Math.max(el.offsetHeight - window.innerHeight, 1);
-      const scrolled = Math.min(Math.max(-rect.top, 0), scrollable);
-      const p = scrolled / scrollable;
-      progressRef.current = p;
-
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        setUiProgress(p);
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 56px',
+        end: 'bottom bottom',
+        scrub: 1.0,
+        onUpdate: (self) => {
+          progressRef.current = self.progress;
+          if (self.direction) scrollDirRef.current = self.direction;
+          const pct = Math.round(self.progress * 100);
+          if (progressBarRef.current) {
+            progressBarRef.current.style.width = `${(self.progress * 100).toFixed(2)}%`;
+          }
+          if (flightPctRef.current) {
+            flightPctRef.current.textContent = `FLIGHT ${pct}%`;
+          }
+        },
       });
-    };
+    }, el);
 
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress, { passive: true });
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', updateProgress);
-      window.removeEventListener('resize', updateProgress);
-    };
+    return () => ctx.revert();
   }, [liteMode]);
 
   const scrollToFraction = useCallback((fraction) => {
     const el = sectionRef.current;
     if (!el) return;
-    const sectionTop = el.getBoundingClientRect().top + window.scrollY;
-    const scrollable = Math.max(el.offsetHeight - window.innerHeight, 1);
-    window.scrollTo({
-      top: sectionTop + scrollable * fraction,
-      behavior: 'smooth',
-    });
+    const sectionTop = el.getBoundingClientRect().top + window.scrollY - 56;
+    const scrollable = Math.max(el.offsetHeight - (window.innerHeight - 56), 1);
+    smoothScrollToY(sectionTop + scrollable * fraction);
   }, []);
 
   const handleJumpToPlanet = useCallback(
@@ -230,9 +234,9 @@ export function Skills({ theme, liteMode }) {
             {!isIntro && !isOverview && (
               <motion.div
                 key={activeDom.id}
-                initial={{ opacity: 0, x: -18 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 14 }}
+                initial={{ opacity: 0, y: scrollDirRef.current >= 0 ? 18 : -18 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: scrollDirRef.current >= 0 ? -14 : 14 }}
                 transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 className="pointer-events-auto tactical-frame border border-(--color-border-mid) bg-(--color-surface-glass) backdrop-blur-md p-5 sm:p-6"
                 style={{ borderLeft: `4px solid ${activeDom.color}` }}
@@ -326,8 +330,9 @@ export function Skills({ theme, liteMode }) {
           {/* Live Scroll Progress Track */}
           <div className="h-[2px] w-full bg-(--color-border)/50">
             <div
-              className="h-full bg-(--color-accent) transition-[width] duration-75"
-              style={{ width: `${Math.round(uiProgress * 100)}%` }}
+              ref={progressBarRef}
+              className="h-full bg-(--color-accent)"
+              style={{ width: '0%' }}
             />
           </div>
 
@@ -371,8 +376,11 @@ export function Skills({ theme, liteMode }) {
               </button>
             </div>
 
-            <span className="hidden lg:inline font-mono text-[9.5px] tracking-[0.18em] uppercase text-(--color-ink-muted) tabular-nums shrink-0">
-              FLIGHT {Math.round(uiProgress * 100)}%
+            <span
+              ref={flightPctRef}
+              className="hidden lg:inline font-mono text-[9.5px] tracking-[0.18em] uppercase text-(--color-ink-muted) tabular-nums shrink-0"
+            >
+              FLIGHT 0%
             </span>
           </div>
         </div>

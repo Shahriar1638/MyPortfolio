@@ -69,7 +69,7 @@ export function ProjectDossierDrawer({ project, onClose }) {
             </div>
 
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-7">
+            <div data-lenis-prevent className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-7">
               <div>
                 <h3 className="font-display font-extrabold text-3xl sm:text-4xl uppercase tracking-[0.02em] text-(--color-ink) leading-tight">
                   {project.title}

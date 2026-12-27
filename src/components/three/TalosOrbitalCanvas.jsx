@@ -185,7 +185,7 @@ function createCalibratedRing(radius, segments = 96, tickEvery = 4, color = 0xff
   return new THREE.LineSegments(geo, mat);
 }
 
-export function TalosOrbitalCanvas({ theme = 'dark', preset = 'orbital', liteMode = false, onTelemetry }) {
+export function TalosOrbitalCanvas({ theme = 'dark', preset = 'orbital', liteMode = false, scrollExitRef, onTelemetry }) {
   const mountRef = useRef(null);
   const presetRef = useRef(preset);
   const themeRef = useRef(theme);
@@ -536,18 +536,21 @@ export function TalosOrbitalCanvas({ theme = 'dark', preset = 'orbital', liteMod
       dragPitch = THREE.MathUtils.lerp(dragPitch, targetPitch, dt * 5);
 
       const activePreset = CAMERA_PRESETS[presetRef.current] || CAMERA_PRESETS.orbital;
+      const scrollExit = scrollExitRef?.current || 0;
       const offset = activePreset.pos.clone().sub(activePreset.look);
       const spherical = new THREE.Spherical().setFromVector3(offset);
-      spherical.theta += dragYaw + (pointerActive ? pointerNdc.x * 0.12 : 0);
+      spherical.theta += dragYaw + (pointerActive ? pointerNdc.x * 0.12 : 0) + scrollExit * 0.28;
       spherical.phi = THREE.MathUtils.clamp(
-        spherical.phi + dragPitch - (pointerActive ? pointerNdc.y * 0.06 : 0),
-        0.38,
+        spherical.phi + dragPitch - (pointerActive ? pointerNdc.y * 0.06 : 0) - scrollExit * 0.22,
+        0.34,
         1.32
       );
-      const desiredPos = new THREE.Vector3().setFromSpherical(spherical).add(activePreset.look);
+      spherical.radius = Math.max(4.5, spherical.radius - scrollExit * 3.4);
+      const lookPoint = activePreset.look.clone().add(new THREE.Vector3(0, -scrollExit * 1.45, 0));
+      const desiredPos = new THREE.Vector3().setFromSpherical(spherical).add(lookPoint);
 
-      camera.position.lerp(desiredPos, Math.min(dt * 3.8, 1));
-      currentLook.lerp(activePreset.look, Math.min(dt * 4.0, 1));
+      camera.position.lerp(desiredPos, Math.min(dt * 4.2, 1));
+      currentLook.lerp(lookPoint, Math.min(dt * 4.5, 1));
       camera.lookAt(currentLook);
 
       renderer.render(scene, camera);

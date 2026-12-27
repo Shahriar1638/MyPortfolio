@@ -4,8 +4,72 @@ import { aiLifecycleStages } from '../../data/aiLifecycle';
 
 const OVERVIEW_CAM = {
   pos: new THREE.Vector3(0, 5.4, 9.8),
-  look: new THREE.Vector3(0, 0.55, 0),
+  look: new THREE.Vector3(0, 0.35, 0),
 };
+
+const LAUNCH_CAM = {
+  pos: new THREE.Vector3(0, 9.6, 12.2),
+  look: new THREE.Vector3(0, 1.4, -1.2),
+};
+
+function computeFactoryScrollCamera(p) {
+  const n = aiLifecycleStages.length;
+  const startP = 0.12;
+  const endP = 0.88;
+
+  if (p < startP) {
+    const t = THREE.MathUtils.smoothstep(p / startP, 0, 1);
+    const s0 = aiLifecycleStages[0];
+    return {
+      pos: OVERVIEW_CAM.pos.clone().lerp(new THREE.Vector3(...s0.cameraPos), t),
+      look: OVERVIEW_CAM.look.clone().lerp(new THREE.Vector3(s0.lookAt[0], 0.55, s0.lookAt[2]), t),
+      phase: t < 0.45 ? 'overview' : 'station',
+      activeIndex: 0,
+    };
+  }
+
+  if (p >= endP) {
+    const t = THREE.MathUtils.smoothstep((p - endP) / (1 - endP), 0, 1);
+    const sLast = aiLifecycleStages[n - 1];
+    const pos = new THREE.Vector3(...sLast.cameraPos).lerp(LAUNCH_CAM.pos, t);
+    const look = new THREE.Vector3(sLast.lookAt[0], 0.55, sLast.lookAt[2]).lerp(LAUNCH_CAM.look, t);
+    return {
+      pos,
+      look,
+      phase: t > 0.28 ? 'launch' : 'station',
+      activeIndex: n - 1,
+    };
+  }
+
+  const span = (endP - startP) / n;
+  const localF = (p - startP) / span;
+  const idx = Math.min(Math.floor(localF), n - 1);
+  const within = localF - idx;
+  const holdFrac = 0.64;
+
+  const cur = aiLifecycleStages[idx];
+  const curPos = new THREE.Vector3(...cur.cameraPos);
+  const curLook = new THREE.Vector3(cur.lookAt[0], 0.55, cur.lookAt[2]);
+
+  if (idx === n - 1 || within <= holdFrac) {
+    return { pos: curPos, look: curLook, phase: 'station', activeIndex: idx };
+  }
+
+  const next = aiLifecycleStages[idx + 1];
+  const nextPos = new THREE.Vector3(...next.cameraPos);
+  const nextLook = new THREE.Vector3(next.lookAt[0], 0.55, next.lookAt[2]);
+  const t = THREE.MathUtils.smoothstep((within - holdFrac) / (1 - holdFrac), 0, 1);
+  const pos = curPos.lerp(nextPos, t);
+  pos.y += Math.sin(t * Math.PI) * 0.75;
+  const look = curLook.lerp(nextLook, t);
+
+  return {
+    pos,
+    look,
+    phase: 'station',
+    activeIndex: t > 0.55 ? idx + 1 : idx,
+  };
+}
 
 // ─── CUSTOM GLSL INFINITE RADIAL-FADE SCI-FI CAD FLOOR ──────────────────────
 const FLOOR_VERT = /* glsl */ `
@@ -207,11 +271,13 @@ function createDialRing(radius, segments = 64, color = 0xffe135) {
 }
 
 export function AiFactoryCanvas({
+  progressRef,
   activeIndex = 0,
   overviewMode = false,
   theme = 'dark',
   liteMode = false,
   onSelectStage,
+  onPhaseChange,
 }) {
   const mountRef = useRef(null);
   const labelRefs = useRef([]);
@@ -219,6 +285,7 @@ export function AiFactoryCanvas({
   const overviewRef = useRef(overviewMode);
   const themeRef = useRef(theme);
   const selectRef = useRef(onSelectStage);
+  const phaseCbRef = useRef(onPhaseChange);
 
   useEffect(() => {
     activeRef.current = activeIndex;
@@ -235,6 +302,10 @@ export function AiFactoryCanvas({
   useEffect(() => {
     selectRef.current = onSelectStage;
   }, [onSelectStage]);
+
+  useEffect(() => {
+    phaseCbRef.current = onPhaseChange;
+  }, [onPhaseChange]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -737,8 +808,12 @@ export function AiFactoryCanvas({
     resizeObs.observe(container);
 
     let inView = true;
+    let needsSnap = false;
     const io = new IntersectionObserver(
       ([entry]) => {
+        if (entry.isIntersecting && !inView) {
+          needsSnap = true;
+        }
         inView = entry.isIntersecting;
       },
       { threshold: 0.05 }
@@ -749,6 +824,8 @@ export function AiFactoryCanvas({
     const projVec = new THREE.Vector3();
     const clock = new THREE.Clock();
     let animId = 0;
+    let smoothP = progressRef?.current || 0;
+    let lastPhaseKey = '';
 
     const animate = () => {
       animId = requestAnimationFrame(animate);
@@ -760,7 +837,41 @@ export function AiFactoryCanvas({
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
       const isLight = themeRef.current === 'light';
-      const curIdx = activeRef.current;
+
+      // Evaluate scroll-driven factory trajectory (if progressRef provided)
+      let camBasePos;
+      let camBaseLook;
+      let curIdx = activeRef.current;
+
+      if (progressRef && !overviewRef.current) {
+        const targetP = progressRef.current || 0;
+        if (needsSnap) {
+          if (Math.abs(targetP - smoothP) > 0.35) {
+            smoothP = targetP;
+          }
+          needsSnap = false;
+        }
+        smoothP += (targetP - smoothP) * (1 - Math.exp(-dt * 8.0));
+        const stCam = computeFactoryScrollCamera(smoothP);
+        camBasePos = stCam.pos;
+        camBaseLook = stCam.look;
+        curIdx = stCam.activeIndex;
+
+        const key = `${stCam.phase}:${curIdx}`;
+        if (key !== lastPhaseKey && phaseCbRef.current) {
+          lastPhaseKey = key;
+          phaseCbRef.current({ phase: stCam.phase, activeIndex: curIdx });
+        }
+      } else {
+        const stManual = aiLifecycleStages[curIdx];
+        camBasePos = overviewRef.current
+          ? OVERVIEW_CAM.pos
+          : new THREE.Vector3(...stManual.cameraPos);
+        camBaseLook = overviewRef.current
+          ? OVERVIEW_CAM.look
+          : new THREE.Vector3(stManual.lookAt[0], 0.55, stManual.lookAt[2]);
+      }
+
       const curStage = aiLifecycleStages[curIdx];
       const activeCol = new THREE.Color(curStage.color);
 
@@ -860,21 +971,14 @@ export function AiFactoryCanvas({
       arcOrbs.instanceMatrix.needsUpdate = true;
 
       // Camera glide + optional gentle drag orbit offset
-      const basePos = overviewRef.current
-        ? OVERVIEW_CAM.pos
-        : new THREE.Vector3(...curStage.cameraPos);
-      const baseLook = overviewRef.current
-        ? OVERVIEW_CAM.look
-        : new THREE.Vector3(curStage.lookAt[0], 0.58, curStage.lookAt[2]);
-
-      const offset = basePos.clone().sub(baseLook);
+      const offset = camBasePos.clone().sub(camBaseLook);
       const sph = new THREE.Spherical().setFromVector3(offset);
       sph.theta += orbitYaw;
-      sph.phi = THREE.MathUtils.clamp(sph.phi + orbitPitch, 0.55, 1.32);
-      const targetCamPos = new THREE.Vector3().setFromSpherical(sph).add(baseLook);
+      sph.phi = THREE.MathUtils.clamp(sph.phi + orbitPitch, 0.52, 1.32);
+      const targetCamPos = new THREE.Vector3().setFromSpherical(sph).add(camBaseLook);
 
-      camera.position.lerp(targetCamPos, Math.min(dt * 4.2, 1));
-      currentLook.lerp(baseLook, Math.min(dt * 4.5, 1));
+      camera.position.lerp(targetCamPos, Math.min(dt * 4.8, 1));
+      currentLook.lerp(camBaseLook, Math.min(dt * 5.2, 1));
       camera.lookAt(currentLook);
 
       renderer.render(scene, camera);

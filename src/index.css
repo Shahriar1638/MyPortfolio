@@ -92,6 +92,13 @@ html {
   background: var(--color-bg);
 }
 
+/* Prevent native CSS smooth-scroll from fighting Lenis RAF interpolation */
+html.lenis,
+html.lenis body {
+  height: auto;
+  scroll-behavior: auto !important;
+}
+
 body {
   margin: 0;
   background: var(--color-bg);

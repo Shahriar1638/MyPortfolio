@@ -73,7 +73,7 @@ export function TopHudBar({ activeSection, theme, onToggleTheme, liteMode, onTog
         </button>
 
         <a
-          href="/MyPortfolio/MD_Shahriar_Hossain_cv.pdf"
+          href={`${import.meta.env.BASE_URL}MD_Shahriar_Hossain_cv.pdf`}
           download
           className="clip-chamfer-badge inline-flex items-center gap-1.5 px-3 py-1.5 bg-(--color-accent) text-(--color-on-accent) hover:bg-(--color-accent-hover) font-mono text-[10px] font-bold tracking-[0.16em] uppercase transition-colors"
         >

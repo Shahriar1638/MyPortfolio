@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Copy, Check, ArrowUpRight, Download, Radio } from 'lucide-react';
 import { SectionHeader } from '../ui/SectionHeader';
+import { CommBeaconCanvas } from '../three/CommBeaconCanvas';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const CHANNELS = [
   {
@@ -41,8 +46,89 @@ const CHANNELS = [
   },
 ];
 
-export function Contact() {
+export function Contact({ theme, liteMode }) {
+  const sectionRef = useRef(null);
   const [copiedCode, setCopiedCode] = useState(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const ctx = gsap.context(() => {
+      const matrix = el.querySelector('.comm-matrix');
+      const rows = gsap.utils.toArray('.comm-row', el);
+      const beacon = el.querySelector('.comm-beacon-card');
+
+      if (matrix && rows.length) {
+        const mRect = matrix.getBoundingClientRect();
+        if (!(mRect.top < window.innerHeight * 0.95 && mRect.bottom > 0)) {
+          gsap.set(rows, { opacity: 0, x: -20 });
+        }
+
+        ScrollTrigger.create({
+          trigger: matrix,
+          start: 'top 92%',
+          end: 'bottom 4%',
+          onEnter: () => {
+            gsap.fromTo(
+              rows,
+              { opacity: 0, x: -20 },
+              { opacity: 1, x: 0, duration: 0.5, stagger: 0.07, ease: 'power3.out', overwrite: 'auto' }
+            );
+          },
+          onEnterBack: () => {
+            gsap.fromTo(
+              rows,
+              { opacity: 0, x: 18 },
+              {
+                opacity: 1,
+                x: 0,
+                duration: 0.48,
+                stagger: { each: 0.06, from: 'end' },
+                ease: 'power3.out',
+                overwrite: 'auto',
+              }
+            );
+          },
+          onLeave: () => gsap.set(rows, { opacity: 0, x: 18 }),
+          onLeaveBack: () => gsap.set(rows, { opacity: 0, x: -20 }),
+        });
+      }
+
+      if (beacon) {
+        const bRect = beacon.getBoundingClientRect();
+        if (!(bRect.top < window.innerHeight * 0.95 && bRect.bottom > 0)) {
+          gsap.set(beacon, { opacity: 0, y: 26 });
+        }
+
+        ScrollTrigger.create({
+          trigger: beacon,
+          start: 'top 92%',
+          end: 'bottom 4%',
+          onEnter: () => {
+            gsap.fromTo(
+              beacon,
+              { opacity: 0, y: 26 },
+              { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out', overwrite: 'auto' }
+            );
+          },
+          onEnterBack: () => {
+            gsap.fromTo(
+              beacon,
+              { opacity: 0, y: -22 },
+              { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out', overwrite: 'auto' }
+            );
+          },
+          onLeave: () => gsap.set(beacon, { opacity: 0, y: -22 }),
+          onLeaveBack: () => gsap.set(beacon, { opacity: 0, y: 26 }),
+        });
+      }
+    }, el);
+
+    return () => ctx.revert();
+  }, []);
 
   const handleCopy = (code, val) => {
     navigator.clipboard?.writeText(val).then(() => {
@@ -52,7 +138,11 @@ export function Contact() {
   };
 
   return (
-    <section id="contact" className="py-24 px-6 md:px-12 max-w-screen-xl mx-auto">
+    <section
+      id="contact"
+      ref={sectionRef}
+      className="py-24 px-6 md:px-12 max-w-screen-xl mx-auto"
+    >
       <SectionHeader
         id="SYS-05"
         title="COMM RELAY"
@@ -60,13 +150,13 @@ export function Contact() {
         rightMeta="SIGNAL // ACTIVE"
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {/* Left: Channel Matrix */}
-        <div className="lg:col-span-8 border border-(--color-border) bg-(--color-surface) divide-y divide-(--color-border)">
+        <div className="comm-matrix lg:col-span-7 border border-(--color-border) bg-(--color-surface) divide-y divide-(--color-border) flex flex-col justify-between">
           {CHANNELS.map((ch) => (
             <div
               key={ch.code}
-              className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-(--color-surface-2)/40 transition-colors"
+              className="comm-row p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-(--color-surface-2)/40 transition-colors flex-1"
             >
               <div className="flex items-center gap-4 min-w-0">
                 <span className="font-mono text-[10px] tracking-[0.18em] text-(--color-ink-muted) shrink-0">
@@ -118,40 +208,57 @@ export function Contact() {
           ))}
         </div>
 
-        {/* Right: Quick Dispatch Card */}
-        <div className="lg:col-span-4 tactical-frame border border-(--color-border) bg-(--color-surface) p-6 flex flex-col justify-between gap-6">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] uppercase text-(--color-ok) font-semibold">
-                <Radio size={13} className="animate-pulse" />
-                TRANSMISSION OPEN
-              </span>
-              <span className="font-mono text-[10px] text-(--color-ink-muted)">UTC+6</span>
-            </div>
-
-            <h3 className="font-display font-extrabold text-2xl uppercase tracking-[0.03em] text-(--color-ink)">
-              LET&apos;S ENGINEER SOMETHING REAL
-            </h3>
-            <p className="font-body text-[13.5px] text-(--color-ink-secondary) leading-relaxed mt-2.5">
-              Whether you need a backend-heavy full-stack engineer, an AI agent systems builder, or
-              a technical collaborator on a production platform—reach out directly.
-            </p>
+        {/* Right: 3D Orbital Comm Relay Beacon + Dispatch Card */}
+        <div className="comm-beacon-card lg:col-span-5 tactical-frame border border-(--color-border) bg-(--color-surface) flex flex-col overflow-hidden">
+          <div className="px-5 py-2.5 border-b border-(--color-border) bg-(--color-bg) flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] uppercase text-(--color-ok) font-semibold">
+              <Radio size={13} className="animate-pulse" />
+              ORBITAL RELAY ONLINE
+            </span>
+            <span className="font-mono text-[10px] text-(--color-ink-muted) tabular-nums">
+              DHAKA · UTC+6
+            </span>
           </div>
 
-          <div className="flex flex-col gap-2.5">
-            <a
-              href="mailto:shafim1638@gmail.com"
-              className="clip-chamfer-sm w-full py-3 px-4 bg-(--color-accent) text-(--color-on-accent) hover:bg-(--color-accent-hover) font-mono text-[11px] font-bold tracking-[0.16em] uppercase text-center transition-colors"
-            >
-              SEND DIRECT EMAIL →
-            </a>
-            <a
-              href="/MyPortfolio/MD_Shahriar_Hossain_cv.pdf"
-              download
-              className="w-full py-2.5 px-4 border border-(--color-border-mid) bg-(--color-bg) hover:border-(--color-ink) font-mono text-[11px] tracking-[0.16em] uppercase text-(--color-ink) flex items-center justify-center gap-2 transition-colors"
-            >
-              <Download size={13} /> DOWNLOAD RESUME PDF
-            </a>
+          {/* 3D Signal Beacon Viewport */}
+          <div
+            className="h-[220px] sm:h-[240px] w-full relative border-b border-(--color-border)"
+            style={{
+              background:
+                theme === 'dark'
+                  ? 'radial-gradient(ellipse at 50% 55%, #151B27 0%, #0A0C10 80%)'
+                  : 'radial-gradient(ellipse at 50% 55%, #E7ECF2 0%, #F5F6F7 80%)',
+            }}
+          >
+            <CommBeaconCanvas theme={theme} liteMode={liteMode} />
+          </div>
+
+          <div className="p-5 sm:p-6 flex flex-col justify-between gap-5 flex-1">
+            <div>
+              <h3 className="font-display font-extrabold text-2xl uppercase tracking-[0.03em] text-(--color-ink)">
+                LET&apos;S ENGINEER SOMETHING REAL
+              </h3>
+              <p className="font-body text-[13.5px] text-(--color-ink-secondary) leading-relaxed mt-2">
+                Whether you need a backend-heavy full-stack engineer, an AI agent systems builder,
+                or a collaborator on a production platform—reach out directly.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <a
+                href="mailto:shafim1638@gmail.com"
+                className="clip-chamfer-sm py-3 px-4 bg-(--color-accent) text-(--color-on-accent) hover:bg-(--color-accent-hover) font-mono text-[11px] font-bold tracking-[0.15em] uppercase text-center transition-colors"
+              >
+                DIRECT EMAIL →
+              </a>
+              <a
+                href={`${import.meta.env.BASE_URL}MD_Shahriar_Hossain_cv.pdf`}
+                download
+                className="py-3 px-4 border border-(--color-border-mid) bg-(--color-bg) hover:border-(--color-ink) font-mono text-[11px] tracking-[0.15em] uppercase text-(--color-ink) flex items-center justify-center gap-2 transition-colors"
+              >
+                <Download size={13} /> RESUME PDF
+              </a>
+            </div>
           </div>
         </div>
       </div>

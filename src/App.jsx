@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SideNav, NAV_ITEMS } from './components/layout/SideNav';
 import { TopHudBar } from './components/layout/TopHudBar';
 import { MobileNav } from './components/layout/MobileNav';
@@ -10,6 +11,8 @@ import { Skills } from './components/sections/Skills';
 import { Projects } from './components/sections/Projects';
 import { Contact } from './components/sections/Contact';
 import { ProjectDossierDrawer } from './components/ui/ProjectDossierDrawer';
+import { SectionBridge } from './components/ui/SectionBridge';
+import { useSmoothScroll } from './lib/useSmoothScroll';
 
 function getInitialTheme() {
   try {
@@ -33,6 +36,12 @@ function App() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [inspectedProject, setInspectedProject] = useState(null);
 
+  // Unified Lenis + GSAP ScrollTrigger engine (auto-pauses when dossier drawer is open)
+  useSmoothScroll({
+    disabled: liteMode,
+    paused: Boolean(inspectedProject),
+  });
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     try {
@@ -41,6 +50,12 @@ function App() {
       // ignore storage errors
     }
   }, [theme]);
+
+  // Refresh ScrollTrigger measurements cleanly whenever 3D Lite mode toggles layout heights
+  useEffect(() => {
+    const id = setTimeout(() => ScrollTrigger.refresh(), 160);
+    return () => clearTimeout(id);
+  }, [liteMode]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -71,7 +86,7 @@ function App() {
     });
 
     return () => observer.disconnect();
-  }, []);
+  }, [liteMode]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const toggleLite = () => setLiteMode((prev) => !prev);
@@ -112,15 +127,54 @@ function App() {
 
       <main id="main-content" className="pl-0 md:pl-16">
         <Hero theme={theme} liteMode={liteMode} />
+
+        <SectionBridge
+          fromCode="SYS-00 // SURVEY"
+          toCode="SYS-01 // OPERATOR"
+          label="DESCENT COMPLETE"
+        />
+
         <About />
+
+        <SectionBridge
+          fromCode="SYS-01 // PROFILE"
+          toCode="SYS-02 // AIC FACTORY"
+          label="ENTERING AI-SDLC PIPELINE"
+          accent="var(--color-data)"
+        />
+
         <AiLifecycle
           theme={theme}
           liteMode={liteMode}
           onInspectProject={setInspectedProject}
         />
+
+        <SectionBridge
+          fromCode="SYS-02 // FACTORY"
+          toCode="SYS-03 // ORBITAL SYSTEM"
+          label="ASCENDING TO SKILL TOPOLOGY"
+          accent="var(--color-accent)"
+        />
+
         <Skills theme={theme} liteMode={liteMode} />
+
+        <SectionBridge
+          fromCode="SYS-03 // ORBITAL MAP"
+          toCode="SYS-04 // ARCHIVES"
+          label="DEPLOYED SYSTEMS & RESEARCH"
+          accent="var(--color-amber)"
+        />
+
         <Projects onInspectProject={setInspectedProject} />
-        <Contact />
+
+        <SectionBridge
+          fromCode="SYS-04 // ARCHIVES"
+          toCode="SYS-05 // COMM RELAY"
+          label="ESTABLISHING UPLINK"
+          accent="var(--color-ok)"
+        />
+
+        <Contact theme={theme} liteMode={liteMode} />
         <Footer />
       </main>
 
